@@ -214,22 +214,27 @@ def editar(id):
         ).all()
     ]
 
+    # --- 1. SI ES GET, SOLO MOSTRAMOS EL FORMULARIO CON LOS DATOS ---
     if request.method == 'GET':
-        # Convertimos de UTC a local para que el usuario vea su hora real
         form.fecha_inicio_fecha.data = utc_to_local(reserva.fecha_inicio).date()
         form.fecha_inicio_hora.data = utc_to_local(reserva.fecha_inicio).strftime('%H:%M')
         form.fecha_fin_fecha.data = utc_to_local(reserva.fecha_fin).date()
         form.fecha_fin_hora.data = utc_to_local(reserva.fecha_fin).strftime('%H:%M')
         form.monto_total.data = reserva.monto_total
-        # El sugerido se calcula al vuelo en el template (comparar)
         form.precio_sugerido.data = str(reserva.monto_total)
+        
+        # Acá cortamos la ejecución y mostramos el HTML
+        return render_template('reservas/form.html', form=form, reserva=reserva)
 
+    # --- 2. SI ES POST, PROCESAMOS EL GUARDADO ---
+    if form.validate_on_submit():
         fi = form.get_datetime_inicio()
         ff = form.get_datetime_fin()
         
         fi_utc = local_to_utc(fi)
         ff_utc = local_to_utc(ff)
 
+        # Verificamos disponibilidad (excluyendo esta misma reserva)
         if not ReservaService.verificar_disponibilidad(
             form.id_instalacion.data, fi_utc, ff_utc, reserva_id=reserva.id
         ):
@@ -241,7 +246,7 @@ def editar(id):
         )
         monto_final = form.monto_total.data
 
-        # Snapshot ANTES
+        # Snapshot ANTES de modificar
         estado_antes = {
             'id_instalacion': reserva.id_instalacion,
             'id_socio': reserva.id_socio,
@@ -252,6 +257,7 @@ def editar(id):
             'estado': reserva.estado,
         }
 
+        # Modificamos la reserva
         reserva.id_instalacion = form.id_instalacion.data
         reserva.id_socio = form.id_socio.data if form.id_socio.data != 0 else None
         reserva.fecha_inicio = fi_utc
@@ -274,9 +280,10 @@ def editar(id):
             antes=estado_antes, despues=reserva, nota=nota,
         )
         db.session.commit()
-        flash('Reserva actualizada.', 'success')
+        flash('Reserva actualizada correctamente.', 'success')
         return redirect(url_for('reservas.listar'))
 
+    # Si el form tiene errores de validación (ej. fechas mal), volvemos a mostrar
     return render_template('reservas/form.html', form=form, reserva=reserva)
 
 
