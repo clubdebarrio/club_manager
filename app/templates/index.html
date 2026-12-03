@@ -65,15 +65,15 @@ Mové este <link /> al bloque de
     {# ---------- Indicadores ---------- #}
     <section class="dash-stats" aria-label="Resumen general">
       {% if ver_socios %}
-      <div class="dash-stat">
-        <span class="dash-ico" aria-hidden="true"
-          ><i class="fas fa-users"></i
+      <a href="{{ url_for('socios.listar') }}" class="dash-stat text-decoration-none">
+        <span class="dash-ico dash-ico--amber" aria-hidden="true"
+          ><i class="fas fa-triangle-exclamation"></i
         ></span>
         <div>
           <p class="dash-stat__value num">{{ activos|default(0) }}</p>
           <p class="dash-stat__label">Socios activos</p>
         </div>
-      </div>
+      </a>
       {% endif %} {% if ver_cuotas %}
       <div class="dash-stat">
         <span class="dash-ico dash-ico--blue" aria-hidden="true"
@@ -94,15 +94,15 @@ Mové este <link /> al bloque de
         </div>
       </div>
       {% endif %} {% if ver_reservas %}
-      <div class="dash-stat">
-        <span class="dash-ico dash-ico--rose" aria-hidden="true"
-          ><i class="fas fa-calendar-check"></i
+      <a href="{{ url_for('reservas.listar') }}" class="dash-stat text-decoration-none">
+        <span class="dash-ico dash-ico--amber" aria-hidden="true"
+          ><i class="fas fa-triangle-exclamation"></i
         ></span>
         <div>
           <p class="dash-stat__value num">{{ reservas_activas|default(0) }}</p>
           <p class="dash-stat__label">Reservas activas</p>
         </div>
-      </div>
+      </a>
       {% endif %} {% if ver_ventas %}
       <a href="{{ url_for('ventas.listar_productos') }}" class="dash-stat text-decoration-none">
         <span class="dash-ico dash-ico--amber" aria-hidden="true"
