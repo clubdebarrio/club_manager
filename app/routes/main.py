@@ -1,7 +1,7 @@
 # app/routes/main.py
 from flask import Blueprint, render_template, session
 from app.models import (
-    Empresa, Socio, CuotaSocial, Instalacion, Reserva, CuentaBancaria
+    Empresa, Socio, CuotaSocial, Instalacion, Reserva, CuentaBancaria, Producto
 )
 from app.utils import current_empresa
 from datetime import date, timedelta
@@ -22,7 +22,7 @@ def index():
                              total_socios=0,
                              activos=0,
                              cuotas_pendientes=0,
-                             total_instalaciones=0,
+                             productos_stock_bajo=0,
                              reservas_activas=0,
                              saldo_caja=0,
                              proximas_reservas=[],
@@ -44,8 +44,11 @@ def index():
         .count()
     )
 
-    total_instalaciones = Instalacion.query.filter_by(
-        activo=True, id_empresa=empresa.id
+    # Calcular productos con stock bajo
+    productos_stock_bajo = Producto.query.filter(
+        Producto.id_empresa == empresa.id,
+        Producto.activo == True,
+        Producto.stock_actual <= Producto.stock_minimo
     ).count()
 
     cuentas = CuentaBancaria.query.filter_by(
@@ -102,7 +105,7 @@ def index():
                          total_socios=total_socios,
                          activos=activos,
                          cuotas_pendientes=cuotas_pendientes,
-                         total_instalaciones=total_instalaciones,
+                         productos_stock_bajo=productos_stock_bajo,
                          reservas_activas=reservas_activas,
                          saldo_caja=saldo_caja,
                          proximas_reservas=proximas_reservas,

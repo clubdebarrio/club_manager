@@ -103,18 +103,18 @@ Mové este <link /> al bloque de
           <p class="dash-stat__label">Reservas activas</p>
         </div>
       </div>
-      {% endif %} {% if ver_instalaciones %}
-      <div class="dash-stat">
-        <span class="dash-ico" aria-hidden="true"
-          ><i class="fas fa-building"></i
+      {% endif %} {% if ver_ventas %}
+      <a href="{{ url_for('ventas.listar_productos') }}" class="dash-stat text-decoration-none">
+        <span class="dash-ico dash-ico--amber" aria-hidden="true"
+          ><i class="fas fa-triangle-exclamation"></i
         ></span>
         <div>
-          <p class="dash-stat__value num">
-            {{ total_instalaciones|default(0) }}
+          <p class="dash-stat__value num text-dark">
+            {{ productos_stock_bajo|default(0) }}
           </p>
-          <p class="dash-stat__label">Instalaciones</p>
+          <p class="dash-stat__label text-dark">Productos con Stock Bajo</p>
         </div>
-      </div>
+      </a>
       {% endif %}
     </section>
 
