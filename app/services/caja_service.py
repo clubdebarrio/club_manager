@@ -1008,6 +1008,39 @@ class CajaService:
         mov.motivo_anulacion = (motivo or 'Sin motivo especificado')[:200]
         mov.id_movimiento_anulacion = espejo.id
 
+        # =========================================================
+        # NUEVO: Revertir la cuota social si este movimiento era su pago
+        # =========================================================
+        if mov.comprobante and mov.comprobante.startswith('Cuota #'):
+            try:
+                from app.models import CuotaSocial
+                from datetime import date
+                
+                # Extraemos el ID. Funciona tanto para "Cuota #123" como para "Cuota #123 - Cheque #456"
+                id_cuota_str = mov.comprobante.split(' - ')[0].replace('Cuota #', '').strip()
+                id_cuota = int(id_cuota_str)
+                
+                cuota = CuotaSocial.query.get(id_cuota)
+                if cuota and cuota.estado == 'pagada':
+                    cuota.fecha_pago = None
+                    # Si la fecha de vencimiento ya pasó, la devolvemos como 'vencida', sino 'pendiente'
+                    if cuota.fecha_vencimiento < date.today():
+                        cuota.estado = 'vencida'
+                    else:
+                        cuota.estado = 'pendiente'
+                        
+                    # Opcional: registrar en auditoría que la cuota volvió atrás
+                    from app.auditoria import auditar
+                    auditar(
+                        'revertir_pago', 'CuotaSocial', cuota.id,
+                        nota=f'Pago revertido por anulación del movimiento #{mov.id}'
+                    )
+                    
+            except Exception as e:
+                from flask import current_app
+                current_app.logger.error(f'Error al intentar revertir la cuota desde el movimiento {mov.id}: {e}')
+        # =========================================================
+
         if commit:
             db.session.commit()
         else:
