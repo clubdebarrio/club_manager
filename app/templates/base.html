@@ -758,20 +758,26 @@
     <script>
     document.addEventListener('DOMContentLoaded', function () {
         
-        // 1. Al cargar la página, formatear inputs que vienen en formato inglés (70000.00)
+        // 1. Al cargar la página, formatear inputs que vienen en formato inglés (30000.00)
         document.querySelectorAll('.money-input').forEach(function(input) {
-            let val = input.value;
+            let val = input.value.trim();
             if (!val) return;
-            
+
             if (val.includes('.') && !val.includes(',')) {
                 let parts = val.split('.');
-                let integer = parts[0];
-                let decimal = parts.length > 1 ? parts[1].substring(0, 2) : null;
-                
-                if (integer) {
-                    integer = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+                // Si la última parte tiene 3 dígitos (ej: 30.000), asumimos que es de miles
+                if (parts[parts.length - 1].length === 3) {
+                    let num = parseFloat(val.replace(/\./g, ''));
+                    if (!isNaN(num)) {
+                        input.value = num.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    }
+                } else {
+                    // Es decimal inglés (ej: 30000.00) -> lo pasamos a 30.000,00
+                    let num = parseFloat(val);
+                    if (!isNaN(num)) {
+                        input.value = num.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    }
                 }
-                input.value = integer + (decimal !== null ? ',' + decimal : '');
             }
         });
 
@@ -797,15 +803,25 @@
             input.setSelectionRange(cursor + (newLen - originalLen), cursor + (newLen - originalLen));
         });
 
-        // 3. Limpiar ANTES de enviar el formulario
+        // 3. Limpiar ANTES de enviar el formulario (Blindado contra errores)
         document.addEventListener('submit', function (e) {
             let moneyInputs = e.target.querySelectorAll('.money-input');
             moneyInputs.forEach(input => {
-                let val = input.value;
-                // Siempre limpiamos los puntos de miles y cambiamos la coma por punto.
-                // Si el input tiene "70.000", se envía "70000".
-                // Si tiene "70.000,50", se envía "70000.50".
-                input.value = val.replace(/\./g, '').replace(',', '.');
+                let val = input.value.trim();
+                if (!val) return;
+
+                if (val.includes(',')) {
+                    // Formato Argentina (30.000,00) -> Lo pasamos a inglés (30000.00)
+                    input.value = val.replace(/\./g, '').replace(',', '.');
+                } else {
+                    // Si no tiene coma, revisamos si el punto es de miles (30.000) o decimal (30000.00)
+                    let parts = val.split('.');
+                    if (parts.length > 1 && parts[parts.length - 1].length === 3) {
+                        // Es de miles (30.000) -> lo dejamos en 30000
+                        input.value = val.replace(/\./g, '');
+                    }
+                    // Si es 30000.00, lo dejamos así (Python lo lee perfecto).
+                }
             });
         });
     });

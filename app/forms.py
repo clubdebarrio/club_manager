@@ -271,7 +271,7 @@ class PagoAlquilerForm(FlaskForm):
     fecha_pago = DateTimeField(
         'Fecha de pago',
         validators=[DataRequired()],
-        default=datetime.utcnow,
+        default=lambda: utc_to_local(datetime.utcnow()),
         format='%Y-%m-%dT%H:%M'
     )
     metodo_pago = SelectField('Método de pago', choices=[

@@ -164,10 +164,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function setMonto(value, esSugerido) {
         if (value === null || value === undefined) return;
-        montoInput.value = parseFloat(value).toFixed(2);
+        let num = parseFloat(value);
+        if (isNaN(num)) return;
+
+        // Formatear a estilo Argentina (30.000,00)
+        let formatted = num.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        montoInput.value = formatted;
+        
         if (esSugerido) {
-            ultimoSugerido = parseFloat(value).toFixed(2);
-            precioSugeridoInput.value = ultimoSugerido;
+            ultimoSugerido = formatted;
+            precioSugeridoInput.value = num.toFixed(2); // El campo oculto va en inglés (30000.00)
             montoEstado.textContent = 'Precio sugerido por el sistema.';
             montoEstado.className = 'text-muted';
         }
@@ -175,12 +181,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function marcarModificado() {
         if (ultimoSugerido === null) return;
-        var actual = parseFloat(montoInput.value).toFixed(2);
-        if (actual === ultimoSugerido) {
+        // Pasamos ambos valores a números planos para comparar
+        let actualStr = montoInput.value.replace(/\./g, '').replace(',', '.');
+        let actual = parseFloat(actualStr).toFixed(2);
+        let sugerido = parseFloat(ultimoSugerido.replace(/\./g, '').replace(',', '.')).toFixed(2);
+        
+        if (actual === sugerido) {
             montoEstado.textContent = 'Precio sugerido por el sistema.';
             montoEstado.className = 'text-muted';
         } else {
-            montoEstado.textContent = '⚠ Precio modificado manualmente. Sugerido: $' + ultimoSugerido;
+            montoEstado.textContent = '⚠ Precio modificado manualmente. Sugerido: ' + ultimoSugerido;
             montoEstado.className = 'text-warning';
         }
     }

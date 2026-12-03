@@ -40,7 +40,7 @@
                     {% for m in movimientos %}
                     <tr>
                         <td><input type="checkbox" name="movimientos" value="{{ m.id }}" class="form-check-input"></td>
-                        <td class="text-nowrap">{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td class="text-nowrap">{{ m.fecha|localdatetime }}</td>
                         <td>{{ m.cuenta.nombre }}</td>
                         <td>{{ m.descripcion }}</td>
                         <td class="text-end num">${{ (m.monto)|pesos(0) }}</td>
