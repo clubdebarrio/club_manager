@@ -579,11 +579,12 @@ def imprimir_generate_pdf():
     from io import BytesIO
 
     buffer = BytesIO()
-    # Márgenes ajustados al límite
+    
+    # Márgenes de la hoja A4 (arriba le damos 1.5cm para que no quede pegado al borde)
     doc = SimpleDocTemplate(
         buffer, pagesize=A4,
-        rightMargin=0.4*cm, leftMargin=0.4*cm,
-        topMargin=0.4*cm, bottomMargin=0.4*cm
+        rightMargin=0.5*cm, leftMargin=0.5*cm,
+        topMargin=1.5*cm, bottomMargin=1*cm
     )
 
     elements = []
@@ -592,49 +593,38 @@ def imprimir_generate_pdf():
     # Estilos
     st_empresa = ParagraphStyle('Empresa', parent=styles['Normal'], alignment=0, fontName='Helvetica-Bold', fontSize=11)
     st_nro_recibo = ParagraphStyle('NroRecibo', parent=styles['Normal'], alignment=2, fontSize=9) 
-    st_dato = ParagraphStyle('Dato', parent=styles['Normal'], alignment=0, fontSize=9, leading=13)
-    # Firma alineada a la derecha con margen extra
+    st_dato = ParagraphStyle('Dato', parent=styles['Normal'], alignment=0, fontSize=9, leading=12)
     st_firma = ParagraphStyle('Firma', parent=styles['Normal'], alignment=2, fontSize=9, rightIndent=0.5*cm)
 
     def crear_columna_recibo(width, cuota, nombres, categoria_str, domicilio):
-        # Usamos una tabla con alturas fijas para que no se mueva nada
-        # 0.8cm para el encabezado, 2cm de espacio, y luego los datos
+        # Usamos Spacers reales para los espacios en blanco
         datos = [
-            # Fila 0: Encabezado (Empresa / Nro)
+            # Encabezado
             [Paragraph(f"<b>{empresa.nombre}</b>", st_empresa), Paragraph(f"RECIBO NRO: {cuota.id:06d}", st_nro_recibo)],
-            # Fila 1: 2cm de espacio en blanco
-            ["", ""],
-            # Fila 2 a 7: Datos
+            # 2 cm de espacio
+            [Spacer(1, 2*cm), ""],
+            # Datos
             [Paragraph(f"<b>SOCIO NRO:</b> {cuota.socio.numero_socio}", st_dato), ""],
             [Paragraph(f"<b>NOMBRE:</b> {nombres}", st_dato), ""],
             [Paragraph(f"<b>DOMICILIO:</b> {domicilio}", st_dato), ""],
             [Paragraph(f"<b>CATEGORIA:</b> {categoria_str}", st_dato), ""],
             [Paragraph(f"<b>PERIODO:</b> {cuota.periodo}", st_dato), ""],
             [Paragraph(f"<b>VALOR CUOTA:</b> ${cuota.monto:,.2f}", st_dato), ""],
-            # Fila 8: Espacio para la firma (1.5cm)
-            ["", ""],
-            # Fila 9: Firma
+            # 1.5 cm de espacio para la firma
+            [Spacer(1, 1.5*cm), ""],
+            # Firma
             [Paragraph("Firma: _____________________<br/><b>TESORERO</b>", st_firma), ""]
         ]
 
-        # Definimos los anchos (la 2da columna la usamos para empujar el texto de la 1ra si hiciera falta)
-        t = Table(datos, colWidths=[width*0.65, width*0.35])
+        t = Table(datos, colWidths=[width*0.7, width*0.3])
         
+        # Cero padding interno para que el Spacer mande
         t.setStyle(TableStyle([
-            # Cero padding en todo
             ('LEFTPADDING', (0,0), (-1,-1), 0),
             ('RIGHTPADDING', (0,0), (-1,-1), 0),
             ('TOPPADDING', (0,0), (-1,-1), 0),
             ('BOTTOMPADDING', (0,0), (-1,-1), 0),
             ('VALIGN', (0,0), (-1,-1), 'TOP'),
-            # Alturas fijas por fila (en cm):
-            ('TOPPADDING', (0,0), (-1,-1), 0),
-            ('BOTTOMPADDING', (0,0), (-1,-1), 0),
-            # Fila 1: 2cm de aire
-            ('TOPPADDING', (0,1), (-1,1), 2*cm),
-            # Fila 8: 1.5cm de aire antes de la firma
-            ('TOPPADDING', (0,8), (-1,8), 1.5*cm),
-            # SIN NINGUNA LÍNEA
         ]))
         return t
 
@@ -656,23 +646,24 @@ def imprimir_generate_pdf():
         if not domicilio:
             domicilio = '-'
 
-        # --- Copia Club (Izquierda - 8cm) ---
-        tabla_club = crear_columna_recibo(8*cm, cuota, nombres, categoria_str, domicilio)
+        # --- Copia Club (Izquierda) ---
+        # Ancho total 7.5cm (porque 0.5cm los ocupa el padding izquierdo)
+        tabla_club = crear_columna_recibo(7.5*cm, cuota, nombres, categoria_str, domicilio)
 
-        # --- Copia Cliente (Derecha - 13cm) ---
-        tabla_cliente = crear_columna_recibo(13*cm, cuota, nombres, categoria_str, domicilio)
+        # --- Copia Cliente (Derecha) ---
+        # Ancho total 12.5cm (porque 0.5cm los ocupa el padding derecho)
+        tabla_cliente = crear_columna_recibo(12.5*cm, cuota, nombres, categoria_str, domicilio)
 
         # --- Unir ambas copias ---
-        # Altura fija de 9.1 cm por recibo
-        fila_recibo = Table([[tabla_club, tabla_cliente]], colWidths=[8*cm, 13*cm], rowHeights=[9.1*cm])
+        fila_recibo = Table([[tabla_club, tabla_cliente]], colWidths=[7.5*cm, 12.5*cm])
         
-        # Estilo de la fila general (SIN LÍNEAS, CERO PADDING)
+        # APLICAMOS EL PADDING DE 0.5CM EN LOS 4 LADOS
         fila_recibo.setStyle(TableStyle([
             ('VALIGN', (0,0), (-1,-1), 'TOP'),
-            ('LEFTPADDING', (0,0), (-1,-1), 0),
-            ('RIGHTPADDING', (0,0), (-1,-1), 0),
-            ('TOPPADDING', (0,0), (-1,-1), 0),
-            ('BOTTOMPADDING', (0,0), (-1,-1), 0),
+            ('LEFTPADDING', (0,0), (-1,-1), 0.5*cm),
+            ('RIGHTPADDING', (0,0), (-1,-1), 0.5*cm),
+            ('TOPPADDING', (0,0), (-1,-1), 0.5*cm),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 0.5*cm),
         ]))
 
         elements.append(fila_recibo)
