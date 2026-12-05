@@ -15,6 +15,29 @@
     </div>
 </div>
 
+<!-- NUEVO: Buscador -->
+<form method="GET" class="card mb-3">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label for="buscador" class="form-label">Buscar socio (Apellido, Nombre o Nro.)</label>
+                <input type="text" id="buscador" name="q" class="form-control" 
+                       placeholder="Ej: Perez o 0045..." value="{{ query or '' }}" autofocus>
+            </div>
+            <!-- Ocultos para mantener el mes y año actuales -->
+            <input type="hidden" name="mes" value="{{ mes }}">
+            <input type="hidden" name="ano" value="{{ ano }}">
+            
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">Buscar</button>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ url_for('cuotas.imprimir_preview', mes=mes, ano=ano) }}" class="btn btn-secondary w-100">Limpiar Búsqueda</a>
+            </div>
+        </div>
+    </div>
+</form>
+
 <form method="POST" action="{{ url_for('cuotas.imprimir_generate_pdf') }}">
     <input type="hidden" name="mes" value="{{ mes }}">
     <input type="hidden" name="ano" value="{{ ano }}">
@@ -43,7 +66,6 @@
                         <td>{{ cuota.socio.apellido }}, {{ cuota.socio.nombre }}</td>
                         <td class="text-nowrap">{{ cuota.periodo }}</td>
                         
-                        <!-- MONTO CON DESGLOSE DE ADICIONALES -->
                         <td class="text-end text-nowrap num">
                             <strong>{{ cuota.monto|pesos }}</strong>
                             {% if cuota.detalle_adicionales %}
@@ -68,7 +90,7 @@
                         <td colspan="7">
                             <div class="empty">
                                 <i class="fas fa-inbox" aria-hidden="true"></i>
-                                No hay cuotas para este período.
+                                No hay cuotas para este período o búsqueda.
                             </div>
                         </td>
                     </tr>
@@ -91,12 +113,17 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const selectAllCheckbox = document.getElementById('seleccionar-todas');
-    
     if (selectAllCheckbox) {
         selectAllCheckbox.addEventListener('change', function() {
             const checkboxes = document.querySelectorAll('input[name="cuotas"]');
             checkboxes.forEach(cb => cb.checked = this.checked);
         });
+    }
+
+    const buscador = document.getElementById('buscador');
+    if (buscador && buscador.value) {
+        buscador.focus();
+        buscador.setSelectionRange(buscador.value.length, buscador.value.length);
     }
 });
 </script>

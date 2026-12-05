@@ -10,6 +10,9 @@
     </div>
     <div class="actions">
         {% if not socio.fecha_baja %}
+        <a href="{{ url_for('cuotas.imprimir_socio', socio_id=socio.id) }}" class="btn btn-secondary btn-sm" target="_blank">
+            <i class="fas fa-print"></i> Imprimir Cuotas Pendientes
+        </a>       
         <a href="{{ url_for('socios.editar', id=socio.id) }}" class="btn btn-secondary btn-sm">
             {% if usuario_actual and usuario_actual.puede_editar('socios') %}
             <i class="fas fa-edit"></i> Editar

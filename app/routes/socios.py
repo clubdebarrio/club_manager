@@ -6,7 +6,7 @@ from flask import (
 from app import db
 from app.models import Socio, TipoSocio, CategoriaSocio, Adicional, SocioAdicional
 from app.forms import SocioForm
-from datetime import datetime
+from datetime import datetime, date
 from app.services.socio_service import SocioService
 from app.utils import quitar_acentos, current_empresa, formato_pesos
 from sqlalchemy import func
@@ -318,18 +318,20 @@ def api_datos_socio(id):
     })
 
 
-@socios_bp.route('/<int:id>')
+@ socios_bp.route('/<int:id>')
 @requiere_ver('socios')
 def detalle(id):
     empresa = current_empresa()
     if not empresa:
         flash('Primero crea un club.', 'warning')
         return redirect(url_for('main.index'))
+    
     socio = Socio.query.get_or_404(id)
     if socio.id_empresa != empresa.id:
         flash('Socio no encontrado.', 'danger')
         return redirect(url_for('socios.listar'))
-    return render_template('socios/detalle.html', socio=socio)
+    
+    return render_template('socios/detalle.html', socio=socio, hoy=date.today())
 
 
 @socios_bp.route('/baja/<int:id>', methods=['POST'])

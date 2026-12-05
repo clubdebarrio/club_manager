@@ -519,28 +519,144 @@ def imprimir_preview():
 
     mes = request.args.get('mes', type=int)
     ano = request.args.get('ano', type=int)
+    query = request.args.get('q', '').strip()
+    
     if not mes or not ano:
         flash('Seleccione un mes y año válidos.', 'warning')
         return redirect(url_for('cuotas.imprimir_seleccionar_mes'))
 
     periodo = f"{ano}-{mes:02d}"
-    # BUGFIX: antes traía cuotas de todos los clubes.
-    cuotas = (
+    
+    base_query = (
         CuotaSocial.query
         .join(Socio)
         .filter(
             CuotaSocial.periodo == periodo,
             Socio.id_empresa == empresa.id,
         )
-        .order_by(CuotaSocial.id)
-        .all()
     )
+
+    # <-- NUEVO: Aplicamos el filtro si el usuario buscó algo
+    if query:
+        query_normalizada = quitar_acentos(query).lower()
+        base_query = base_query.filter(
+            (func.unaccent(Socio.apellido).ilike(f'%{query_normalizada}%')) |
+            (func.unaccent(Socio.nombre).ilike(f'%{query_normalizada}%')) |
+            (Socio.numero_socio.ilike(f'%{query_normalizada}%'))
+        )
+
+    cuotas = base_query.order_by(CuotaSocial.id).all()
 
     for cuota in cuotas:
         cuota.preseleccionada = not cuota.socio.enviar_cuota_whatsapp
 
-    return render_template('cuotas/imprimir_preview.html', cuotas=cuotas,
-                           mes=mes, ano=ano)
+    return render_template(
+        'cuotas/imprimir_preview.html', 
+        cuotas=cuotas,
+        mes=mes, 
+        ano=ano,
+        query=query # <-- Pasamos el query al template para mostrarlo
+    )
+
+
+def _generar_pdf_cuotas(cuotas, nombre_archivo):
+    """Función auxiliar que genera el PDF a partir de una lista de cuotas."""
+    from reportlab.lib.pagesizes import A4
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, PageBreak
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib import colors
+    from reportlab.lib.units import cm
+    from io import BytesIO
+
+    buffer = BytesIO()
+    
+    doc = SimpleDocTemplate(
+        buffer, pagesize=A4,
+        rightMargin=0.5*cm, leftMargin=0.5*cm,
+        topMargin=0, bottomMargin=0
+    )
+
+    elements = []
+    styles = getSampleStyleSheet()
+    
+    st_empresa = ParagraphStyle('Empresa', parent=styles['Normal'], alignment=1, fontName='Helvetica-Bold', fontSize=11)
+    st_nro_recibo = ParagraphStyle('NroRecibo', parent=styles['Normal'], alignment=2, fontSize=7,spaceBefore=12) 
+    st_dato = ParagraphStyle('Dato', parent=styles['Normal'], alignment=0, fontSize=9, leading=12)
+    st_firma = ParagraphStyle('Firma', parent=styles['Normal'], alignment=2, fontSize=9, rightIndent=0.5*cm)
+
+    def crear_columna_recibo(width, cuota, nombres, categoria_str, domicilio):
+        datos = [
+            [Paragraph(f"<b>{current_empresa().nombre}</b>", st_empresa)],
+            [Spacer(1, 0.5*cm)],
+            [Paragraph(f"RECIBO NRO: {cuota.id:06d}", st_nro_recibo)],
+            [Spacer(1, 1.5*cm)],
+            [Paragraph(f"<b>SOCIO NRO:</b> {cuota.socio.numero_socio}", st_dato)],
+            [Paragraph(f"<b>NOMBRE:</b> {nombres}", st_dato)],
+            [Paragraph(f"<b>DOMICILIO:</b> {domicilio}", st_dato)],
+            [Paragraph(f"<b>CATEGORIA:</b> {categoria_str}", st_dato)],
+            [Paragraph(f"<b>PERIODO:</b> {cuota.periodo}", st_dato)],
+            [Paragraph(f"<b>VALOR CUOTA:</b> ${cuota.monto:,.2f}", st_dato)],
+            [Spacer(1, 2.1*cm)],
+            [Paragraph("Firma: _____________________<br/><b>TESORERO       </b>", st_firma)]
+        ]
+
+        t = Table(datos, colWidths=[width])
+        t.setStyle(TableStyle([
+            ('LEFTPADDING', (0,0), (-1,-1), 0),
+            ('RIGHTPADDING', (0,0), (-1,-1), 0),
+            ('TOPPADDING', (0,0), (-1,-1), 0),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 0),
+            ('VALIGN', (0,0), (-1,-1), 'TOP'),
+        ]))
+        return t
+
+    for idx, cuota in enumerate(cuotas):
+        nombres = f"{cuota.socio.apellido}, {cuota.socio.nombre}"
+        if cuota.socio.miembros_familia:
+            nombres += " y flia."
+
+        tipo = cuota.socio.tipo_socio_rel.nombre if cuota.socio.tipo_socio_rel else ''
+        cat = cuota.socio.categoria_socio_rel.nombre if cuota.socio.categoria_socio_rel else ''
+        categoria_str = f"{tipo} - {cat}"
+        
+        calle = getattr(cuota.socio, 'calle', '') or ''
+        altura = getattr(cuota.socio, 'altura', '') or ''
+        ciudad = getattr(cuota.socio, 'ciudad', '') or ''
+        domicilio = f"{calle} {altura}, {ciudad}".strip(', ')
+        if not domicilio:
+            domicilio = '-'
+
+        tabla_club = crear_columna_recibo(7.5*cm, cuota, nombres, categoria_str, domicilio)
+        tabla_cliente = crear_columna_recibo(12.2*cm, cuota, nombres, categoria_str, domicilio)
+
+        fila_recibo = Table(
+            [[tabla_club, "", tabla_cliente]], 
+            colWidths=[7.5*cm, 0.3*cm, 12.2*cm],
+            rowHeights=[9.7*cm] 
+        )
+        
+        fila_recibo.setStyle(TableStyle([
+            ('VALIGN', (0,0), (-1,-1), 'TOP'),
+            ('LEFTPADDING', (0,0), (-1,-1), 0),
+            ('RIGHTPADDING', (0,0), (-1,-1), 0),
+            ('TOPPADDING', (0,0), (-1,-1), 0.4*cm),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 0.4*cm),
+        ]))
+
+        elements.append(fila_recibo)
+
+        if (idx + 1) % 3 == 0 and (idx + 1) < len(cuotas):
+            elements.append(PageBreak())
+
+    doc.build(elements)
+    buffer.seek(0)
+
+    return send_file(
+        buffer,
+        download_name=nombre_archivo,
+        as_attachment=True,
+        mimetype='application/pdf'
+    )
 
 
 @cuotas_bp.route('/imprimir/generate-pdf', methods=['POST'])
@@ -558,134 +674,42 @@ def imprimir_generate_pdf():
 
     mes = request.form.get('mes', type=int)
     ano = request.form.get('ano', type=int)
-
     ids = [int(id) for id in ids]
+    
     cuotas = (
         CuotaSocial.query
         .join(Socio)
-        .filter(
-            CuotaSocial.id.in_(ids),
-            Socio.id_empresa == empresa.id,
-        )
+        .filter(CuotaSocial.id.in_(ids), Socio.id_empresa == empresa.id)
         .order_by(CuotaSocial.id)
         .all()
     )
 
-    from reportlab.lib.pagesizes import A4
-    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, PageBreak
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.lib import colors
-    from reportlab.lib.units import cm
-    from io import BytesIO
-
-    buffer = BytesIO()
-    
-    # Márgenes de la hoja A4 (arriba le damos 1.5cm para que no quede pegado al borde)
-    doc = SimpleDocTemplate(
-        buffer, pagesize=A4,
-        rightMargin=0.5*cm, leftMargin=0.5*cm,
-        topMargin=0, bottomMargin=0
-    )
-
-    elements = []
-    styles = getSampleStyleSheet()
-    
-    # Estilos
-    st_empresa = ParagraphStyle('Empresa', parent=styles['Normal'], alignment=1, fontName='Helvetica-Bold', fontSize=11)
-    st_nro_recibo = ParagraphStyle('NroRecibo', parent=styles['Normal'], alignment=2, fontSize=7,spaceBefore=12) 
-    st_dato = ParagraphStyle('Dato', parent=styles['Normal'], alignment=0, fontSize=9, leading=12)
-    st_firma = ParagraphStyle('Firma', parent=styles['Normal'], alignment=2, fontSize=9, rightIndent=0.5*cm)
-
-    def crear_columna_recibo(width, cuota, nombres, categoria_str, domicilio):
-        datos = [
-            # Fila 0: Nombre del club centrado (ocupa el 100% del ancho)
-            [Paragraph(f"<b>{empresa.nombre}</b>", st_empresa)],
-            # Espacio en blanco
-            [Spacer(1, 0.5*cm)],
-            # Fila 1: Número de recibo un renglón abajo, alineado a la derecha (ocupa el 100% del ancho)
-            [Paragraph(f"RECIBO NRO: {cuota.id:06d}", st_nro_recibo)],
-            # Espacio en blanco
-            [Spacer(1, 1.5*cm)],
-            # Datos (ahora todos usan el 100% del ancho)
-            [Paragraph(f"<b>SOCIO NRO:</b> {cuota.socio.numero_socio}", st_dato)],
-            [Paragraph(f"<b>NOMBRE:</b> {nombres}", st_dato)],
-            [Paragraph(f"<b>DOMICILIO:</b> {domicilio}", st_dato)],
-            [Paragraph(f"<b>CATEGORIA:</b> {categoria_str}", st_dato)],
-            [Paragraph(f"<b>PERIODO:</b> {cuota.periodo}", st_dato)],
-            [Paragraph(f"<b>VALOR CUOTA:</b> ${cuota.monto:,.2f}", st_dato)],
-            # Espacio para la firma
-            [Spacer(1, 2.1*cm)],
-            # Firma
-            [Paragraph("Firma: _____________________<br/><b>TESORERO       </b>", st_firma)]
-        ]
-
-        # Al usar una sola columna con el ancho total, nada se corta antes de tiempo
-        t = Table(datos, colWidths=[width])
-        
-        t.setStyle(TableStyle([
-            ('LEFTPADDING', (0,0), (-1,-1), 0),
-            ('RIGHTPADDING', (0,0), (-1,-1), 0),
-            ('TOPPADDING', (0,0), (-1,-1), 0),
-            ('BOTTOMPADDING', (0,0), (-1,-1), 0),
-            ('VALIGN', (0,0), (-1,-1), 'TOP'),
-        ]))
-        return t
+    return _generar_pdf_cuotas(cuotas, f"cuotas_{mes:02d}_{ano}.pdf")
 
 
-    for idx, cuota in enumerate(cuotas):
-        # --- Datos ---
-        nombres = f"{cuota.socio.apellido}, {cuota.socio.nombre}"
-        if cuota.socio.miembros_familia:
-            nombres += " y flia."
+@cuotas_bp.route('/imprimir/socio/<int:socio_id>')
+@requiere_ver('cuotas')
+def imprimir_socio(socio_id):
+    """Genera un PDF directo con todas las cuotas pendientes de un socio."""
+    empresa = current_empresa()
+    if not empresa:
+        flash('Primero crea un club.', 'warning')
+        return redirect(url_for('main.index'))
 
-        tipo = cuota.socio.tipo_socio_rel.nombre if cuota.socio.tipo_socio_rel else ''
-        cat = cuota.socio.categoria_socio_rel.nombre if cuota.socio.categoria_socio_rel else ''
-        categoria_str = f"{tipo} - {cat}"
-        
-        # Armar domicilio
-        calle = getattr(cuota.socio, 'calle', '') or ''
-        altura = getattr(cuota.socio, 'altura', '') or ''
-        ciudad = getattr(cuota.socio, 'ciudad', '') or ''
-        domicilio = f"{calle} {altura}, {ciudad}".strip(', ')
-        if not domicilio:
-            domicilio = '-'
+    socio = Socio.query.get_or_404(socio_id)
+    if socio.id_empresa != empresa.id:
+        flash('Socio no encontrado.', 'danger')
+        return redirect(url_for('socios.listar'))
 
-        # --- Copia Club (Izquierda) ---
-        tabla_club = crear_columna_recibo(7.5*cm, cuota, nombres, categoria_str, domicilio)
+    # Buscamos cuotas pendientes o vencidas de este socio
+    cuotas = CuotaSocial.query.filter(
+        CuotaSocial.id_socio == socio.id,
+        CuotaSocial.estado.in_(['pendiente', 'vencida'])
+    ).order_by(CuotaSocial.periodo).all()
 
-        # --- Copia Cliente (Derecha) ---
-        tabla_cliente = crear_columna_recibo(12.2*cm, cuota, nombres, categoria_str, domicilio)
+    if not cuotas:
+        flash('El socio no tiene cuotas pendientes o vencidas para imprimir.', 'info')
+        return redirect(url_for('socios.detalle', id=socio.id))
 
-        # --- Unir ambas copias (Faltaba el "" en el medio) ---
-        # rowHeights=[9.9*cm] obliga a que cada recibo mida exactamente 1/3 de la A4
-        fila_recibo = Table(
-            [[tabla_club, "", tabla_cliente]], 
-            colWidths=[7.5*cm, 0.3*cm, 12.2*cm],
-            rowHeights=[9.7*cm] 
-        )
-
-        
-        # Padding solo arriba/abajo y en los bordes exteriores para no pasarte de los 20cm
-        fila_recibo.setStyle(TableStyle([
-            ('VALIGN', (0,0), (-1,-1), 'TOP'),
-            ('LEFTPADDING', (0,0), (-1,-1), 0),
-            ('RIGHTPADDING', (0,0), (-1,-1), 0),
-            ('TOPPADDING', (0,0), (-1,-1), 0.4*cm),    # Aire respecto al troquel superior
-            ('BOTTOMPADDING', (0,0), (-1,-1), 0.4*cm), # Aire respecto al troquel inferior
-        ]))
-
-        elements.append(fila_recibo)
-
-        # Salto de página cada 3 recibos
-        if (idx + 1) % 3 == 0 and (idx + 1) < len(cuotas):
-            elements.append(PageBreak())
-
-    doc.build(elements)
-    buffer.seek(0)
-
-    return send_file(
-        buffer,
-        download_name=f"cuotas_{mes:02d}_{ano}.pdf",
-        as_attachment=True,
-        mimetype='application/pdf'
-    )
+    nombre_archivo = f"cuotas_{socio.apellido}_{socio.nombre}.pdf"
+    return _generar_pdf_cuotas(cuotas, nombre_archivo)
