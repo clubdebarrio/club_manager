@@ -560,7 +560,6 @@ def imprimir_generate_pdf():
     ano = request.form.get('ano', type=int)
 
     ids = [int(id) for id in ids]
-    # BUGFIX: filtrar por empresa (join a Socio).
     cuotas = (
         CuotaSocial.query
         .join(Socio)
@@ -568,62 +567,103 @@ def imprimir_generate_pdf():
             CuotaSocial.id.in_(ids),
             Socio.id_empresa == empresa.id,
         )
+        .order_by(CuotaSocial.id)
         .all()
     )
 
-    from reportlab.lib.pagesizes import letter
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
+    from reportlab.lib.pagesizes import A4
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, PageBreak
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.lib import colors
-    from reportlab.lib.units import inch
+    from reportlab.lib.units import cm
     from io import BytesIO
 
     buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter,
-                            rightMargin=0.5*inch, leftMargin=0.5*inch,
-                            topMargin=0.5*inch, bottomMargin=0.5*inch)
+    # Márgenes al límite para que entren los 3 recibos
+    doc = SimpleDocTemplate(
+        buffer, pagesize=A4,
+        rightMargin=0.5*cm, leftMargin=0.5*cm,
+        topMargin=0.4*cm, bottomMargin=0.4*cm
+    )
 
+    elements = []
     styles = getSampleStyleSheet()
-    estilo_titulo = ParagraphStyle('Titulo', parent=styles['Heading1'], fontSize=16, alignment=1, spaceAfter=12)
-    estilo_normal = styles['Normal']
-
-    nombre_club = empresa.nombre if empresa else "Club"
-
-    elementos = []
+    
+    # Estilos del recibo
+    st_empresa = ParagraphStyle('Empresa', parent=styles['Normal'], alignment=1, fontName='Helvetica-Bold', fontSize=11, spaceAfter=5)
+    st_nro_recibo = ParagraphStyle('NroRecibo', parent=styles['Normal'], alignment=2, fontSize=9, spaceAfter=2) # Alineado a la derecha
+    st_dato = ParagraphStyle('Dato', parent=styles['Normal'], alignment=0, fontSize=9, spaceAfter=2)
+    st_firma = ParagraphStyle('Firma', parent=styles['Normal'], alignment=1, fontSize=9, spaceBefore=25)
 
     for idx, cuota in enumerate(cuotas):
-        if idx > 0:
-            elementos.append(PageBreak())
+        # --- 1. Preparar los datos ---
+        nombres = f"{cuota.socio.apellido}, {cuota.socio.nombre}"
+        if cuota.socio.miembros_familia:
+            nombres += " y flia."
 
-        elementos.append(Paragraph(f"{nombre_club}", estilo_titulo))
-        elementos.append(Paragraph("Comprobante de Cuota Social", estilo_titulo))
-        elementos.append(Spacer(1, 0.2*inch))
+        tipo = cuota.socio.tipo_socio_rel.nombre if cuota.socio.tipo_socio_rel else ''
+        cat = cuota.socio.categoria_socio_rel.nombre if cuota.socio.categoria_socio_rel else ''
+        categoria_str = f"{tipo} - {cat}"
+        
+        # Nota: Si el modelo Socio no tiene campo 'direccion', esto imprimirá un guion.
+        domicilio = getattr(cuota.socio, 'direccion', '-') or '-'
 
-        data = [
-            ['Período:', cuota.periodo],
-            ['Socio:', f"{cuota.socio.apellido}, {cuota.socio.nombre}"],
-            ['Nro. Socio:', cuota.socio.numero_socio],
-            ['Monto:', f"${cuota.monto:.2f}"],
-            ['Vencimiento:', cuota.fecha_vencimiento.strftime('%d/%m/%Y')],
-            ['Estado:', cuota.estado.capitalize()]
+        # --- 2. Armar el bloque de texto del recibo ---
+        datos_recibo = [
+            [Paragraph(f"{empresa.nombre}", st_empresa)],
+            [Paragraph(f"RECIBO NRO: {cuota.id:06d}", st_nro_recibo)],
+            [Spacer(1, 0.3*cm)],
+            [Paragraph(f"<b>SOCIO NRO:</b> {cuota.socio.numero_socio}", st_dato)],
+            [Paragraph(f"<b>NOMBRE:</b> {nombres}", st_dato)],
+            [Paragraph(f"<b>DOMICILIO:</b> {domicilio}", st_dato)],
+            [Paragraph(f"<b>CATEGORIA:</b> {categoria_str}", st_dato)],
+            [Paragraph(f"<b>PERIODO:</b> {cuota.periodo}", st_dato)],
+            [Paragraph(f"<b>VALOR CUOTA:</b> ${cuota.monto:,.2f}", st_dato)],
+            [Paragraph("Firma: _____________________<br/>TESORERO", st_firma)]
         ]
 
-        tabla = Table(data, colWidths=[2*inch, 4*inch])
-        tabla.setStyle(TableStyle([
-            ('FONTNAME', (0,0), (-1,-1), 'Helvetica'),
-            ('FONTSIZE', (0,0), (-1,-1), 10),
-            ('GRID', (0,0), (-1,-1), 0.5, colors.grey),
-            ('BACKGROUND', (0,0), (0,-1), colors.lightgrey),
+        # --- 3. Crear la copia del Club (Izquierda - 8cm) ---
+        tabla_club = Table(datos_recibo, colWidths=[7.5*cm])
+        tabla_club.setStyle(TableStyle([
+            ('LEFTPADDING', (0,0), (-1,-1), 0.2*cm),
+            ('RIGHTPADDING', (0,0), (-1,-1), 0.2*cm),
+            ('TOPPADDING', (0,0), (-1,-1), 0),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 0),
         ]))
-        elementos.append(tabla)
-        elementos.append(Spacer(1, 0.2*inch))
 
-        elementos.append(Paragraph("Firma del socio:", estilo_normal))
-        elementos.append(Spacer(1, 0.5*inch))
-        elementos.append(Paragraph("_________________________", estilo_normal))
+        # --- 4. Crear la copia del Cliente (Derecha - 13cm) ---
+        tabla_cliente = Table(datos_recibo, colWidths=[12*cm])
+        tabla_cliente.setStyle(TableStyle([
+            ('LEFTPADDING', (0,0), (-1,-1), 0.5*cm),
+            ('RIGHTPADDING', (0,0), (-1,-1), 0.5*cm),
+            ('TOPPADDING', (0,0), (-1,-1), 0),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 0),
+        ]))
 
-    doc.build(elementos)
+        # --- 5. Unir ambas copias en una sola fila de 9.6cm de alto ---
+        # (9.6cm * 3 = 28.8cm, entra perfecto en A4 que es 29.7cm)
+        fila_recibo = Table([[tabla_club, tabla_cliente]], colWidths=[8*cm, 13*cm], rowHeights=[9.6*cm])
+        
+        fila_recibo.setStyle(TableStyle([
+            ('VALIGN', (0,0), (-1,-1), 'TOP'),
+            # Línea vertical negra que divide el recibo del club (8cm) del talón del cliente
+            ('LINEAFTER', (0,0), (0,0), 1, colors.black),
+            # Línea horizontal gris abajo de cada recibo (para guiar el corte)
+            ('LINEBELOW', (0,0), (-1,-1), 0.5, colors.grey),
+        ]))
+
+        elements.append(fila_recibo)
+
+        # --- 6. Salto de página cada 3 recibos ---
+        if (idx + 1) % 3 == 0 and (idx + 1) < len(cuotas):
+            elements.append(PageBreak())
+
+    doc.build(elements)
     buffer.seek(0)
 
-    return send_file(buffer, download_name=f"cuotas_{mes:02d}_{ano}.pdf",
-                     as_attachment=True, mimetype='application/pdf')
+    return send_file(
+        buffer,
+        download_name=f"cuotas_{mes:02d}_{ano}.pdf",
+        as_attachment=True,
+        mimetype='application/pdf'
+    )
