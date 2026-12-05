@@ -30,7 +30,7 @@ importacion_bp = Blueprint('importacion', __name__, url_prefix='/importacion')
 
 CAMPOS_ESPERADOS = [
     'numero_socio', 'apellido', 'nombre', 'tipo_documento', 'nro_documento',
-    'fecha_nacimiento', 'email', 'telefono', 'tipo_socio', 'categoria_socio', 'id_familia',
+    'fecha_nacimiento', 'email', 'telefono', 'calle', 'altura', 'ciudad', 'tipo_socio', 'categoria_socio', 'id_familia',
     'fecha_alta', 'fecha_baja'
 ]
 
@@ -59,7 +59,7 @@ def descargar_plantilla():
 
     headers = [
         'numero_socio', 'apellido', 'nombre', 'tipo_documento', 'nro_documento',
-        'fecha_nacimiento', 'email', 'telefono', 'tipo_socio', 'categoria_socio', 'id_familia',
+        'fecha_nacimiento', 'email', 'telefono', 'calle', 'altura', 'ciudad', 'tipo_socio', 'categoria_socio', 'id_familia',
         'fecha_alta', 'fecha_baja'
     ]
 
@@ -168,6 +168,9 @@ def descargar_plantilla():
         ("numero_socio", "Si se deja vacío, el sistema lo asignará automáticamente. Si se ingresa, se formateará a 4 dígitos (ej. 1 → 0001)."),
         ("email", "Correo electrónico del socio."),
         ("telefono", "Teléfono de contacto."),
+        ("calle", "Calle del domicilio."),
+        ("altura", "Número de altura."),
+        ("ciudad", "Ciudad del domicilio."),
         ("id_familia", "Número de socio principal (solo para integrantes de una familia)."),
         ("fecha_alta", "Fecha de alta (formato YYYY-MM-DD). Si se deja vacío, se usa la fecha actual."),
         ("fecha_baja", "Fecha de baja (formato YYYY-MM-DD). Solo para socios inactivos."),
@@ -397,6 +400,9 @@ def index():
                     'fecha_nacimiento': datos_fila['fecha_nacimiento'],
                     'email': datos_fila['email'],
                     'telefono': datos_fila['telefono'],
+                    'calle': datos_fila['calle'],
+                    'altura': datos_fila['altura'],
+                    'ciudad': datos_fila['ciudad'],
                     'id_tipo_socio': datos_fila['id_tipo_socio'],
                     'id_categoria_socio': datos_fila['id_categoria_socio'],
                     'id_familia': datos_fila['id_familia'],
@@ -492,6 +498,9 @@ def confirmar():
                     fecha_nacimiento=fecha_nac,
                     email=registro.get('email'),
                     telefono=registro.get('telefono'),
+                    calle=registro.get('calle'),
+                    altura=registro.get('altura'),
+                    ciudad=registro.get('ciudad'),
                     id_tipo_socio=registro['id_tipo_socio'],
                     id_categoria_socio=registro['id_categoria_socio'],
                     id_familia=registro.get('id_familia'),

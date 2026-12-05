@@ -661,7 +661,7 @@ def imprimir_generate_pdf():
         fila_recibo = Table(
             [[tabla_club, "", tabla_cliente]], 
             colWidths=[7.5*cm, 0.3*cm, 12.2*cm],
-            rowHeights=[9.9*cm] 
+            rowHeights=[9.7*cm] 
         )
 
         

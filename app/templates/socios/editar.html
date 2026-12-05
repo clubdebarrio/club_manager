@@ -158,6 +158,29 @@
                     <div class="invalid-feedback">{{ error }}</div>
                 {% endfor %}
             </div>
+            <div class="row g-3 mt-0">
+                <div class="col-md-6">
+                    {{ form.calle.label(class="form-label") }}
+                    {{ form.calle(class="form-control" + (" is-invalid" if form.calle.errors else ""), placeholder="Ej: Av. San Martín") }}
+                    {% for error in form.calle.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="col-md-2">
+                    {{ form.altura.label(class="form-label") }}
+                    {{ form.altura(class="form-control" + (" is-invalid" if form.altura.errors else ""), placeholder="Nro.") }}
+                    {% for error in form.altura.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="col-md-4">
+                    {{ form.ciudad.label(class="form-label") }}
+                    {{ form.ciudad(class="form-control" + (" is-invalid" if form.ciudad.errors else ""), placeholder="Ej: Córdoba") }}
+                    {% for error in form.ciudad.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
             <div class="col-md-6">
                 {{ form.email.label(class="form-label") }}
                 {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else "")) }}

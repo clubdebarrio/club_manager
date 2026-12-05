@@ -55,6 +55,14 @@
                     <dd>{{ socio.email or '-' }}</dd>
                     <dt>Teléfono</dt>
                     <dd>{{ socio.telefono or '-' }}</dd>
+                    <dt>Domicilio</dt>
+                    <dd>
+                        {% if socio.calle or socio.ciudad %}
+                            {{ socio.calle or '' }} {{ socio.altura or '' }}{% if socio.ciudad %}, {{ socio.ciudad }}{% endif %}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </dd>
                     <dt>Cobrador</dt>
                     <dd>{{ socio.cobrador.nombre if socio.cobrador else '-' }}</dd>
                 </dl>

@@ -120,6 +120,9 @@ def crear():
             nro_documento=form.nro_documento.data,
             email=form.email.data,
             telefono=form.telefono.data,
+            calle=form.calle.data, 
+            altura=form.altura.data,
+            ciudad=form.ciudad.data,
             numero_socio=SocioService.generar_numero_socio(
                 empresa.id,
                 form.id_familia.data if form.id_familia.data else None,
@@ -232,6 +235,9 @@ def editar(id):
             'nro_documento': socio.nro_documento,
             'email': socio.email,
             'telefono': socio.telefono,
+            'calle': socio.calle,
+            'altura': socio.altura,
+            'ciudad': socio.ciudad, 
             'id_tipo_socio': socio.id_tipo_socio,
             'id_categoria_socio': socio.id_categoria_socio,
             'id_familia': socio.id_familia,
@@ -249,6 +255,9 @@ def editar(id):
         socio.nro_documento = form.nro_documento.data
         socio.email = form.email.data
         socio.telefono = form.telefono.data
+        socio.calle = form.calle.data
+        socio.altura = form.altura.data
+        socio.ciudad = form.ciudad.data 
         socio.id_tipo_socio = form.id_tipo_socio.data
         socio.id_categoria_socio = form.id_categoria_socio.data
         socio.id_familia = form.id_familia.data if form.id_familia.data else None
