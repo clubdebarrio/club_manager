@@ -605,7 +605,7 @@ def imprimir_generate_pdf():
                 Paragraph(f"<br/>RECIBO NRO: {cuota.id:06d}", st_nro_recibo)
             ],
             # 2 cm de espacio
-            [Spacer(1, 2*cm), ""],
+            [Spacer(1, 1.5*cm), ""],
             # Datos
             [Paragraph(f"<b>SOCIO NRO:</b> {cuota.socio.numero_socio}", st_dato), ""],
             [Paragraph(f"<b>NOMBRE:</b> {nombres}", st_dato), ""],
