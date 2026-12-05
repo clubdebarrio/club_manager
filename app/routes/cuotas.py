@@ -614,7 +614,7 @@ def imprimir_generate_pdf():
             [Paragraph(f"<b>PERIODO:</b> {cuota.periodo}", st_dato), ""],
             [Paragraph(f"<b>VALOR CUOTA:</b> ${cuota.monto:,.2f}", st_dato), ""],
             # 1.5 cm de espacio para la firma
-            [Spacer(1, 2*cm), ""],
+            [Spacer(1, 2.2*cm), ""],
             # Firma
             [Paragraph("Firma: _____________________<br/><b>TESORERO</b>", st_firma), ""]
         ]
