@@ -600,7 +600,10 @@ def imprimir_generate_pdf():
         # Usamos Spacers reales para los espacios en blanco
         datos = [
             # Encabezado
-            [Paragraph(f"<b>{empresa.nombre}</b>", st_empresa), Paragraph(f"RECIBO NRO: {cuota.id:06d}", st_nro_recibo)],
+            [
+                Paragraph(f"<b>{empresa.nombre}</b>", st_empresa), 
+                Paragraph(f"<br/>RECIBO NRO: {cuota.id:06d}", st_nro_recibo)
+            ],
             # 2 cm de espacio
             [Spacer(1, 2*cm), ""],
             # Datos
@@ -647,21 +650,23 @@ def imprimir_generate_pdf():
             domicilio = '-'
 
         # --- Copia Club (Izquierda) ---
-        # Ancho total 7.5cm (porque 0.5cm los ocupa el padding izquierdo)
+        # --- Copia Club (Izquierda) ---
         tabla_club = crear_columna_recibo(7.5*cm, cuota, nombres, categoria_str, domicilio)
 
         # --- Copia Cliente (Derecha) ---
-        # Ancho total 12.5cm (porque 0.5cm los ocupa el padding derecho)
         tabla_cliente = crear_columna_recibo(12.2*cm, cuota, nombres, categoria_str, domicilio)
 
-        # --- Unir ambas copias ---
-        fila_recibo = Table([[tabla_club, tabla_cliente]], colWidths=[7.5*cm, 0.3*cm, 12.2*cm])
+        # --- Unir ambas copias (Faltaba el "" en el medio) ---
+        fila_recibo = Table(
+            [[tabla_club, "", tabla_cliente]], 
+            colWidths=[7.5*cm, 0.3*cm, 12.2*cm]
+        )
         
-        # APLICAMOS EL PADDING DE 0.5CM EN LOS 4 LADOS
+        # Padding solo arriba/abajo y en los bordes exteriores para no pasarte de los 20cm
         fila_recibo.setStyle(TableStyle([
             ('VALIGN', (0,0), (-1,-1), 'TOP'),
-            ('LEFTPADDING', (0,0), (-1,-1), 0.5*cm),
-            ('RIGHTPADDING', (0,0), (-1,-1), 0.5*cm),
+            ('LEFTPADDING', (0,0), (-1,-1), 0),
+            ('RIGHTPADDING', (0,0), (-1,-1), 0),
             ('TOPPADDING', (0,0), (-1,-1), 0.5*cm),
             ('BOTTOMPADDING', (0,0), (-1,-1), 0.5*cm),
         ]))
