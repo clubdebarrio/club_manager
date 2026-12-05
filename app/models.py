@@ -100,9 +100,6 @@ class Empresa(db.Model):
     cuit = db.Column(db.String(20), unique=True, nullable=False)
     direccion = db.Column(db.String(200))
     telefono = db.Column(db.String(20))
-    calle = db.Column(db.String(150))
-    altura = db.Column(db.String(20))
-    ciudad = db.Column(db.String(100))
     email = db.Column(db.String(100))
     logo = db.Column(db.String(200))
 
