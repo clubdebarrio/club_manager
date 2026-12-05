@@ -579,7 +579,7 @@ def imprimir_generate_pdf():
     from io import BytesIO
 
     buffer = BytesIO()
-    # Márgenes al límite para que entren los 3 recibos
+    # Márgenes ajustados para que entren 3 recibos por hoja
     doc = SimpleDocTemplate(
         buffer, pagesize=A4,
         rightMargin=0.5*cm, leftMargin=0.5*cm,
@@ -589,14 +589,47 @@ def imprimir_generate_pdf():
     elements = []
     styles = getSampleStyleSheet()
     
-    # Estilos del recibo
-    st_empresa = ParagraphStyle('Empresa', parent=styles['Normal'], alignment=1, fontName='Helvetica-Bold', fontSize=11, spaceAfter=5)
-    st_nro_recibo = ParagraphStyle('NroRecibo', parent=styles['Normal'], alignment=2, fontSize=9, spaceAfter=2) # Alineado a la derecha
-    st_dato = ParagraphStyle('Dato', parent=styles['Normal'], alignment=0, fontSize=9, spaceAfter=2)
-    st_firma = ParagraphStyle('Firma', parent=styles['Normal'], alignment=1, fontSize=9, spaceBefore=25)
+    # Estilos
+    st_empresa = ParagraphStyle('Empresa', parent=styles['Normal'], alignment=0, fontName='Helvetica-Bold', fontSize=11)
+    st_nro_recibo = ParagraphStyle('NroRecibo', parent=styles['Normal'], alignment=2, fontSize=9) 
+    st_dato = ParagraphStyle('Dato', parent=styles['Normal'], alignment=0, fontSize=9, leading=12)
+    # Firma alineada a la derecha
+    st_firma = ParagraphStyle('Firma', parent=styles['Normal'], alignment=2, fontSize=9, rightIndent=0.5*cm)
+
+    def crear_bloque_recibo(width, cuota, nombres, categoria_str, domicilio):
+        # Cabecera con empresa (izq) y nro recibo (der)
+        header_data = [
+            [Paragraph(f"<b>{empresa.nombre}</b>", st_empresa),
+             Paragraph(f"RECIBO NRO: {cuota.id:06d}", st_nro_recibo)]
+        ]
+        t_header = Table(header_data, colWidths=[width*0.6, width*0.4])
+        t_header.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'TOP'), ('LEFTPADDING', (0,0), (-1,-1), 0), ('RIGHTPADDING', (0,0), (-1,-1), 0), ('TOPPADDING', (0,0), (-1,-1), 0), ('BOTTOMPADDING', (0,0), (-1,-1), 0)]))
+
+        # Cuerpo del recibo
+        datos = [
+            Spacer(1, 2*cm), # <-- 2cm de espacio en blanco
+            Paragraph(f"<b>SOCIO NRO:</b> {cuota.socio.numero_socio}", st_dato),
+            Paragraph(f"<b>NOMBRE:</b> {nombres}", st_dato),
+            Paragraph(f"<b>DOMICILIO:</b> {domicilio}", st_dato),
+            Paragraph(f"<b>CATEGORIA:</b> {categoria_str}", st_dato),
+            Paragraph(f"<b>PERIODO:</b> {cuota.periodo}", st_dato),
+            Paragraph(f"<b>VALOR CUOTA:</b> ${cuota.monto:,.2f}", st_dato),
+            Spacer(1, 1.5*cm), # <-- Espacio antes de la firma
+            Paragraph("Firma: _____________________<br/><b>TESORERO</b>", st_firma)
+        ]
+
+        # Unir todo en una sola tabla interna
+        t_interno = Table([[t_header]] + [[d] for d in datos], colWidths=[width])
+        t_interno.setStyle(TableStyle([
+            ('LEFTPADDING', (0,0), (-1,-1), 0.3*cm),
+            ('RIGHTPADDING', (0,0), (-1,-1), 0.3*cm),
+            ('TOPPADDING', (0,0), (-1,-1), 0),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 0),
+        ]))
+        return t_interno
 
     for idx, cuota in enumerate(cuotas):
-        # --- 1. Preparar los datos ---
+        # --- Datos ---
         nombres = f"{cuota.socio.apellido}, {cuota.socio.nombre}"
         if cuota.socio.miembros_familia:
             nombres += " y flia."
@@ -605,56 +638,31 @@ def imprimir_generate_pdf():
         cat = cuota.socio.categoria_socio_rel.nombre if cuota.socio.categoria_socio_rel else ''
         categoria_str = f"{tipo} - {cat}"
         
-        # Nota: Si el modelo Socio no tiene campo 'direccion', esto imprimirá un guion.
-        domicilio = getattr(cuota.socio, 'direccion', '-') or '-'
+        # Armar domicilio (con validación por si están vacíos)
+        calle = getattr(cuota.socio, 'calle', '') or ''
+        altura = getattr(cuota.socio, 'altura', '') or ''
+        ciudad = getattr(cuota.socio, 'ciudad', '') or ''
+        domicilio = f"{calle} {altura}, {ciudad}".strip(', ')
+        if not domicilio:
+            domicilio = '-'
 
-        # --- 2. Armar el bloque de texto del recibo ---
-        datos_recibo = [
-            [Paragraph(f"{empresa.nombre}", st_empresa)],
-            [Paragraph(f"RECIBO NRO: {cuota.id:06d}", st_nro_recibo)],
-            [Spacer(1, 0.3*cm)],
-            [Paragraph(f"<b>SOCIO NRO:</b> {cuota.socio.numero_socio}", st_dato)],
-            [Paragraph(f"<b>NOMBRE:</b> {nombres}", st_dato)],
-            [Paragraph(f"<b>DOMICILIO:</b> {domicilio}", st_dato)],
-            [Paragraph(f"<b>CATEGORIA:</b> {categoria_str}", st_dato)],
-            [Paragraph(f"<b>PERIODO:</b> {cuota.periodo}", st_dato)],
-            [Paragraph(f"<b>VALOR CUOTA:</b> ${cuota.monto:,.2f}", st_dato)],
-            [Paragraph("Firma: _____________________<br/>TESORERO", st_firma)]
-        ]
+        # --- Copia Club (Izquierda - 8cm) ---
+        tabla_club = crear_bloque_recibo(7.5*cm, cuota, nombres, categoria_str, domicilio)
 
-        # --- 3. Crear la copia del Club (Izquierda - 8cm) ---
-        tabla_club = Table(datos_recibo, colWidths=[7.5*cm])
-        tabla_club.setStyle(TableStyle([
-            ('LEFTPADDING', (0,0), (-1,-1), 0.2*cm),
-            ('RIGHTPADDING', (0,0), (-1,-1), 0.2*cm),
-            ('TOPPADDING', (0,0), (-1,-1), 0),
-            ('BOTTOMPADDING', (0,0), (-1,-1), 0),
-        ]))
+        # --- Copia Cliente (Derecha - 13cm) ---
+        tabla_cliente = crear_bloque_recibo(12.5*cm, cuota, nombres, categoria_str, domicilio)
 
-        # --- 4. Crear la copia del Cliente (Derecha - 13cm) ---
-        tabla_cliente = Table(datos_recibo, colWidths=[12*cm])
-        tabla_cliente.setStyle(TableStyle([
-            ('LEFTPADDING', (0,0), (-1,-1), 0.5*cm),
-            ('RIGHTPADDING', (0,0), (-1,-1), 0.5*cm),
-            ('TOPPADDING', (0,0), (-1,-1), 0),
-            ('BOTTOMPADDING', (0,0), (-1,-1), 0),
-        ]))
-
-        # --- 5. Unir ambas copias en una sola fila de 9.6cm de alto ---
-        # (9.6cm * 3 = 28.8cm, entra perfecto en A4 que es 29.7cm)
-        fila_recibo = Table([[tabla_club, tabla_cliente]], colWidths=[8*cm, 13*cm], rowHeights=[9.6*cm])
+        # --- Unir ambas copias (Altura exacta de 9.2cm) ---
+        fila_recibo = Table([[tabla_club, tabla_cliente]], colWidths=[8*cm, 13*cm], rowHeights=[9.2*cm])
         
+        # SIN LÍNEAS DE SEPARACIÓN
         fila_recibo.setStyle(TableStyle([
             ('VALIGN', (0,0), (-1,-1), 'TOP'),
-            # Línea vertical negra que divide el recibo del club (8cm) del talón del cliente
-            ('LINEAFTER', (0,0), (0,0), 1, colors.black),
-            # Línea horizontal gris abajo de cada recibo (para guiar el corte)
-            ('LINEBELOW', (0,0), (-1,-1), 0.5, colors.grey),
         ]))
 
         elements.append(fila_recibo)
 
-        # --- 6. Salto de página cada 3 recibos ---
+        # Salto de página cada 3 recibos
         if (idx + 1) % 3 == 0 and (idx + 1) < len(cuotas):
             elements.append(PageBreak())
 
