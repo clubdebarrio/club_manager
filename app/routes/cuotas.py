@@ -593,35 +593,33 @@ def imprimir_generate_pdf():
     # Estilos
     st_empresa = ParagraphStyle('Empresa', parent=styles['Normal'], alignment=1, fontName='Helvetica-Bold', fontSize=11)
     st_nro_recibo = ParagraphStyle('NroRecibo', parent=styles['Normal'], alignment=2, fontSize=7,spaceBefore=12) 
-    st_dato = ParagraphStyle('Dato', parent=styles['Normal'], alignment=0, fontSize=8, leading=12)
+    st_dato = ParagraphStyle('Dato', parent=styles['Normal'], alignment=0, fontSize=9, leading=12)
     st_firma = ParagraphStyle('Firma', parent=styles['Normal'], alignment=2, fontSize=9, rightIndent=0.5*cm)
 
     def crear_columna_recibo(width, cuota, nombres, categoria_str, domicilio):
-        # Usamos Spacers reales para los espacios en blanco
         datos = [
-            # Encabezado
-            [
-                Paragraph(f"<b>{empresa.nombre}</b>", st_empresa), 
-                Paragraph(f"<br/>RECIBO NRO: {cuota.id:06d}", st_nro_recibo)
-            ],
-            # 2 cm de espacio
-            [Spacer(1, 1.5*cm), ""],
-            # Datos
-            [Paragraph(f"<b>SOCIO NRO:</b> {cuota.socio.numero_socio}", st_dato), ""],
-            [Paragraph(f"<b>NOMBRE:</b> {nombres}", st_dato), ""],
-            [Paragraph(f"<b>DOMICILIO:</b> {domicilio}", st_dato), ""],
-            [Paragraph(f"<b>CATEGORIA:</b> {categoria_str}", st_dato), ""],
-            [Paragraph(f"<b>PERIODO:</b> {cuota.periodo}", st_dato), ""],
-            [Paragraph(f"<b>VALOR CUOTA:</b> ${cuota.monto:,.2f}", st_dato), ""],
-            # 1.5 cm de espacio para la firma
-            [Spacer(1, 2.1*cm), ""],
+            # Fila 0: Nombre del club centrado (ocupa el 100% del ancho)
+            [Paragraph(f"<b>{empresa.nombre}</b>", st_empresa)],
+            # Fila 1: Número de recibo un renglón abajo, alineado a la derecha (ocupa el 100% del ancho)
+            [Paragraph(f"RECIBO NRO: {cuota.id:06d}", st_nro_recibo)],
+            # Espacio en blanco
+            [Spacer(1, 1.5*cm)],
+            # Datos (ahora todos usan el 100% del ancho)
+            [Paragraph(f"<b>SOCIO NRO:</b> {cuota.socio.numero_socio}", st_dato)],
+            [Paragraph(f"<b>NOMBRE:</b> {nombres}", st_dato)],
+            [Paragraph(f"<b>DOMICILIO:</b> {domicilio}", st_dato)],
+            [Paragraph(f"<b>CATEGORIA:</b> {categoria_str}", st_dato)],
+            [Paragraph(f"<b>PERIODO:</b> {cuota.periodo}", st_dato)],
+            [Paragraph(f"<b>VALOR CUOTA:</b> ${cuota.monto:,.2f}", st_dato)],
+            # Espacio para la firma
+            [Spacer(1, 2.1*cm)],
             # Firma
-            [Paragraph("Firma: _____________________<br/><b>TESORERO</b>", st_firma), ""]
+            [Paragraph("Firma: _____________________<br/><b>TESORERO</b>", st_firma)]
         ]
 
-        t = Table(datos, colWidths=[width*0.7, width*0.3])
+        # Al usar una sola columna con el ancho total, nada se corta antes de tiempo
+        t = Table(datos, colWidths=[width])
         
-        # Cero padding interno para que el Spacer mande
         t.setStyle(TableStyle([
             ('LEFTPADDING', (0,0), (-1,-1), 0),
             ('RIGHTPADDING', (0,0), (-1,-1), 0),
@@ -630,6 +628,7 @@ def imprimir_generate_pdf():
             ('VALIGN', (0,0), (-1,-1), 'TOP'),
         ]))
         return t
+
 
     for idx, cuota in enumerate(cuotas):
         # --- Datos ---
