@@ -584,15 +584,15 @@ def imprimir_generate_pdf():
     doc = SimpleDocTemplate(
         buffer, pagesize=A4,
         rightMargin=0.5*cm, leftMargin=0.5*cm,
-        topMargin=1.5*cm, bottomMargin=1*cm
+        topMargin=0.5*cm, bottomMargin=0.5*cm
     )
 
     elements = []
     styles = getSampleStyleSheet()
     
     # Estilos
-    st_empresa = ParagraphStyle('Empresa', parent=styles['Normal'], alignment=0, fontName='Helvetica-Bold', fontSize=11)
-    st_nro_recibo = ParagraphStyle('NroRecibo', parent=styles['Normal'], alignment=2, fontSize=9) 
+    st_empresa = ParagraphStyle('Empresa', parent=styles['Normal'], alignment=1, fontName='Helvetica-Bold', fontSize=11)
+    st_nro_recibo = ParagraphStyle('NroRecibo', parent=styles['Normal'], alignment=2, fontSize=7,spaceBefore=12) 
     st_dato = ParagraphStyle('Dato', parent=styles['Normal'], alignment=0, fontSize=9, leading=12)
     st_firma = ParagraphStyle('Firma', parent=styles['Normal'], alignment=2, fontSize=9, rightIndent=0.5*cm)
 
@@ -652,10 +652,10 @@ def imprimir_generate_pdf():
 
         # --- Copia Cliente (Derecha) ---
         # Ancho total 12.5cm (porque 0.5cm los ocupa el padding derecho)
-        tabla_cliente = crear_columna_recibo(12.5*cm, cuota, nombres, categoria_str, domicilio)
+        tabla_cliente = crear_columna_recibo(12.2*cm, cuota, nombres, categoria_str, domicilio)
 
         # --- Unir ambas copias ---
-        fila_recibo = Table([[tabla_club, tabla_cliente]], colWidths=[7.5*cm, 12.5*cm])
+        fila_recibo = Table([[tabla_club, tabla_cliente]], colWidths=[7.5*cm, 0.3*cm, 12.2*cm])
         
         # APLICAMOS EL PADDING DE 0.5CM EN LOS 4 LADOS
         fila_recibo.setStyle(TableStyle([
