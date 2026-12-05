@@ -593,7 +593,7 @@ def imprimir_generate_pdf():
     # Estilos
     st_empresa = ParagraphStyle('Empresa', parent=styles['Normal'], alignment=1, fontName='Helvetica-Bold', fontSize=11)
     st_nro_recibo = ParagraphStyle('NroRecibo', parent=styles['Normal'], alignment=2, fontSize=7,spaceBefore=12) 
-    st_dato = ParagraphStyle('Dato', parent=styles['Normal'], alignment=0, fontSize=9, leading=12)
+    st_dato = ParagraphStyle('Dato', parent=styles['Normal'], alignment=0, fontSize=8, leading=12)
     st_firma = ParagraphStyle('Firma', parent=styles['Normal'], alignment=2, fontSize=9, rightIndent=0.5*cm)
 
     def crear_columna_recibo(width, cuota, nombres, categoria_str, domicilio):
@@ -649,7 +649,6 @@ def imprimir_generate_pdf():
         if not domicilio:
             domicilio = '-'
 
-        # --- Copia Club (Izquierda) ---
         # --- Copia Club (Izquierda) ---
         tabla_club = crear_columna_recibo(7.5*cm, cuota, nombres, categoria_str, domicilio)
 
