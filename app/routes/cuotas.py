@@ -584,7 +584,7 @@ def imprimir_generate_pdf():
     doc = SimpleDocTemplate(
         buffer, pagesize=A4,
         rightMargin=0.5*cm, leftMargin=0.5*cm,
-        topMargin=0.5*cm, bottomMargin=0.5*cm
+        topMargin=0, bottomMargin=0
     )
 
     elements = []
@@ -600,6 +600,8 @@ def imprimir_generate_pdf():
         datos = [
             # Fila 0: Nombre del club centrado (ocupa el 100% del ancho)
             [Paragraph(f"<b>{empresa.nombre}</b>", st_empresa)],
+            # Espacio en blanco
+            [Spacer(1, 0.5*cm)],
             # Fila 1: Número de recibo un renglón abajo, alineado a la derecha (ocupa el 100% del ancho)
             [Paragraph(f"RECIBO NRO: {cuota.id:06d}", st_nro_recibo)],
             # Espacio en blanco
@@ -614,7 +616,7 @@ def imprimir_generate_pdf():
             # Espacio para la firma
             [Spacer(1, 2.1*cm)],
             # Firma
-            [Paragraph("Firma: _____________________<br/><b>TESORERO</b>", st_firma)]
+            [Paragraph("Firma: _____________________<br/><b>TESORERO       </b>", st_firma)]
         ]
 
         # Al usar una sola columna con el ancho total, nada se corta antes de tiempo
@@ -655,18 +657,21 @@ def imprimir_generate_pdf():
         tabla_cliente = crear_columna_recibo(12.2*cm, cuota, nombres, categoria_str, domicilio)
 
         # --- Unir ambas copias (Faltaba el "" en el medio) ---
+        # rowHeights=[9.9*cm] obliga a que cada recibo mida exactamente 1/3 de la A4
         fila_recibo = Table(
             [[tabla_club, "", tabla_cliente]], 
-            colWidths=[7.5*cm, 0.3*cm, 12.2*cm]
+            colWidths=[7.5*cm, 0.3*cm, 12.2*cm],
+            rowHeights=[9.9*cm] 
         )
+
         
         # Padding solo arriba/abajo y en los bordes exteriores para no pasarte de los 20cm
         fila_recibo.setStyle(TableStyle([
             ('VALIGN', (0,0), (-1,-1), 'TOP'),
             ('LEFTPADDING', (0,0), (-1,-1), 0),
             ('RIGHTPADDING', (0,0), (-1,-1), 0),
-            ('TOPPADDING', (0,0), (-1,-1), 0.5*cm),
-            ('BOTTOMPADDING', (0,0), (-1,-1), 0.5*cm),
+            ('TOPPADDING', (0,0), (-1,-1), 0.4*cm),    # Aire respecto al troquel superior
+            ('BOTTOMPADDING', (0,0), (-1,-1), 0.4*cm), # Aire respecto al troquel inferior
         ]))
 
         elements.append(fila_recibo)
