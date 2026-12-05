@@ -84,11 +84,20 @@
         <a href="{{ url_for('cuotas.imprimir_seleccionar_mes') }}" class="btn btn-secondary">Volver</a>
     </div>
 </form>
-
-<script>
-document.getElementById('seleccionar-todas').addEventListener('change', function() {
-    const checkboxes = document.querySelectorAll('input[name="cuotas"]');
-    checkboxes.forEach(cb => cb.checked = this.checked);
-});
 {% endblock %}
+
+{% block extra_js %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAllCheckbox = document.getElementById('seleccionar-todas');
+    
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function() {
+            const checkboxes = document.querySelectorAll('input[name="cuotas"]');
+            checkboxes.forEach(cb => cb.checked = this.checked);
+        });
+    }
+});
 </script>
+{% endblock %}
