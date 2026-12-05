@@ -623,7 +623,6 @@ def imprimir_generate_pdf():
         
         # Cero padding interno para que el Spacer mande
         t.setStyle(TableStyle([
-            ('SPAN', (0, 1), (1, -1)),
             ('LEFTPADDING', (0,0), (-1,-1), 0),
             ('RIGHTPADDING', (0,0), (-1,-1), 0),
             ('TOPPADDING', (0,0), (-1,-1), 0),
