@@ -22,7 +22,6 @@
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
-                    <th>ID</th>
                     <th>Nombre</th>
                     <th>Descripción</th>
                     <th>Activo</th>
@@ -32,7 +31,6 @@
             <tbody>
                 {% for cat in categorias %}
                 <tr>
-                    <td class="num">{{ cat.id }}</td>
                     <td>{{ cat.nombre }}</td>
                     <td>{{ cat.descripcion or '-' }}</td>
                     <td>
