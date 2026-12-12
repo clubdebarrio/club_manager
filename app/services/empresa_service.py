@@ -118,7 +118,7 @@ class EmpresaService:
 
         # ---------- 6. Caja Chica + Cartera de Cheques ----------
         plan_caja = existentes.get('1.1.1.1')
-        plan_cartera = existentes.get('1.1.6')
+        plan_cartera = existentes.get('1.1.1.3')
 
         if plan_caja:
             db.session.add(CuentaBancaria(

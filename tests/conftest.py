@@ -135,7 +135,7 @@ def _crear_club_completo(nombre, cuit, email_admin, password='test1234'):
 
     # --- Caja Chica + Cartera ---
     plan_caja = existentes.get('1.1.1.1')
-    plan_cartera = existentes.get('1.1.6')
+    plan_cartera = existentes.get('1.1.1.3')
 
     caja_chica = CuentaBancaria(
         nombre='Caja Chica', tipo='efectivo',

@@ -28,7 +28,7 @@ Confirmado por el usuario para este rediseño (2026-10-16):
 - Alcance: solo visual, sin lógica. Mantener rutas, permisos, formularios WTForms, JS existente, copy y validaciones en las 6 vistas de `app/templates/caja/`: `index.html`, `cuentas.html`, `detalle_cuenta.html`, `conciliar.html`, `movimiento_form.html`, `cuenta_form.html`.
 - Stack visual: mantener Bootstrap 5.3 + `base.html` + FontAwesome. Mejorar dentro de eso (tokens, jerarquía, espaciado, tablas, cards, formularios). Sin nuevo framework.
 - Responsive: debe funcionar igual en desktop y móvil.
-- Reglas de negocio intocables: efectivo/cartera no admite negativo, cartera es informativa, sin cuenta contable no se puede registrar, cheques a cartera 1.1.6, conciliado/pendiente/anulado.
+- Reglas de negocio intocables: efectivo/cartera no admite negativo, cartera es informativa, sin cuenta contable no se puede registrar, cheques a cartera 1.1.1.3, conciliado/pendiente/anulado.
 
 ## Brand Commitments
 

@@ -9,7 +9,7 @@ related_targets: ["app/templates/caja/index.html","app/templates/caja/cuentas.ht
 
 Scope: todas las vistas de app/templates (92 archivos). Modo: Operate.
 Audience/job: tesorería/admin uso diario — ver saldos, registrar, conciliar rápido.
-Constraints: solo visual. Rutas, permisos puede_ver/puede_editar, WTForms, JS, copy y validaciones intactos. Bootstrap 5.3 + base.html + FontAwesome. Responsive desktop/móvil. Reglas: efectivo/cartera sin negativo, cartera informativa, sin contable no registra, cheques a 1.1.6.
+Constraints: solo visual. Rutas, permisos puede_ver/puede_editar, WTForms, JS, copy y validaciones intactos. Bootstrap 5.3 + base.html + FontAwesome. Responsive desktop/móvil. Reglas: efectivo/cartera sin negativo, cartera informativa, sin contable no registra, cheques a 1.1.1.3.
 
 ## Direction contract
 THESIS: Extracto bancario contemporáneo para tesorería de club: una sola tinta verde club + un ámbar reservado; jerarquía por peso/caso/regla, nunca por tamaño o color decorativo. Rehúsa el dashboard-marketing (hero-métricas, kickers, cards anidadas).

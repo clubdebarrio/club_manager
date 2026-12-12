@@ -96,7 +96,7 @@ class ContabilidadService:
 
         - efectivo / transferencia / debito / credito -> cuenta de pago
         - cheque_propio  -> 2.1.6 Cheques a Pagar
-        - cheque_tercero -> 1.1.6 Cheques a Cobrar
+        - cheque_tercero -> 1.1.1.3 Cheques a Cobrar
         """
         from app.services.cuenta_contable_resolver import CuentaContableResolver
 
@@ -205,7 +205,7 @@ class ContabilidadService:
         estaba en nuestra cartera como recibido):
 
             Debe  1.1.8 Mercadería de reventa     (contrapartida de la compra)
-            Haber 1.1.6 Cheques a Cobrar          (baja el activo de cartera)
+            Haber 1.1.1.3 Cheques a Cobrar          (baja el activo de cartera)
         """
         from app.services.cuenta_contable_resolver import CuentaContableResolver
 
@@ -256,7 +256,7 @@ class ContabilidadService:
         Haber: una línea por cada pago, según método:
             - efectivo/transferencia/debito/credito -> cuenta bancaria
             - cheque_propio  -> 2.1.6 Cheques a Pagar
-            - cheque_tercero -> 1.1.6 Cheques a Cobrar
+            - cheque_tercero -> 1.1.1.3 Cheques a Cobrar
         Haber: 2.1.1 Proveedores por el saldo pendiente (si deuda > 0)
         """
         from app.services.cuenta_contable_resolver import CuentaContableResolver

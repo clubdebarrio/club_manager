@@ -190,7 +190,7 @@ def _seed_cuentas_bancarias(empresa):
         id_empresa=empresa.id, nombre='Cartera de Cheques'
     ).first():
         plan = PlanCuenta.query.filter_by(
-            id_empresa=empresa.id, codigo='1.1.6'
+            id_empresa=empresa.id, codigo='1.1.1.3'
         ).first()
         if plan:
             db.session.add(CuentaBancaria(

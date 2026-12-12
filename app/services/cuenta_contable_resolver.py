@@ -16,7 +16,7 @@ CUENTAS_ESTANDAR = {
     'evento':             '4.4',
     'donacion':           '4.5',
 
-    'cheques_a_cobrar':   '1.1.6',
+    'cheques_a_cobrar':   '1.1.1.3',
     'creditos_cuotas':    '1.1.2',
     'creditos_alquiler':  '1.1.3',
     'creditos_ventas':    '1.1.4',

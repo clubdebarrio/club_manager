@@ -26,7 +26,7 @@ from app.services.caja_service import CajaService
 # Cuentas que se generan únicamente desde su módulo (cuotas, ventas,
 # alquileres, cheques). No deben aparecer en el dropdown de contrapartida
 # del form manual de movimientos.
-CODIGOS_AUTOMATICOS = {'4.1', '4.2', '4.3', '1.1.6', '2.1.6', '5.10'}
+CODIGOS_AUTOMATICOS = {'4.1', '4.2', '4.3', '1.1.1.3', '2.1.6', '5.10'}
 
 PLAN_SEED = [
     # (codigo, nombre, tipo, codigo_padre)
@@ -35,12 +35,12 @@ PLAN_SEED = [
     ('1.1', 'Activo Corriente',                'Activo',     '1'),
     ('1.1.1',   'Caja y Bancos',                   'Activo', '1.1'),
     ('1.1.1.1', 'Caja Chica',                      'Activo', '1.1.1'),
-    ('1.1.1.2', 'Cuenta Corriente',                'Activo', '1.1.1'),
+    ('1.1.1.2', 'Bancos',                          'Activo', '1.1.1'),
+    ('1.1.1.3', 'Cheques a Cobrar (en cartera)',   'Activo', '1.1.1'),
     ('1.1.2',   'Créditos por Cuotas Sociales',    'Activo', '1.1'),
     ('1.1.3',   'Créditos por Alquileres',         'Activo', '1.1'),
     ('1.1.4',   'Créditos por Ventas',             'Activo', '1.1'),
     ('1.1.5',   'Anticipos a Proveedores',         'Activo', '1.1'),
-    ('1.1.6',   'Cheques a Cobrar (en cartera)',   'Activo', '1.1'),
     ('1.1.7',   'IVA Crédito Fiscal',              'Activo', '1.1'),
     ('1.1.8',   'Mercadería de reventa',           'Activo', '1.1'),
 
@@ -307,7 +307,7 @@ def register_cli(app):
     @click.option('--empresa-id', type=int, default=None)
     def seed_cartera_cheques(empresa_id):
         """Crea (si no existe) la CuentaBancaria 'Cartera de Cheques'
-        ligada a la PlanCuenta 1.1.6, para cada empresa."""
+        ligada a la PlanCuenta 1.1.1.3, para cada empresa."""
         from app.models import Empresa, PlanCuenta, CuentaBancaria
 
         q = Empresa.query
@@ -328,10 +328,10 @@ def register_cli(app):
                 continue
 
             plan = PlanCuenta.query.filter_by(
-                id_empresa=emp.id, codigo='1.1.6', activo=True
+                id_empresa=emp.id, codigo='1.1.1.3', activo=True
             ).first()
             if not plan:
-                click.echo(f'Empresa #{emp.id}: falta PlanCuenta 1.1.6. '
+                click.echo(f'Empresa #{emp.id}: falta PlanCuenta 1.1.1.3. '
                            f'Corré primero contabilidad:seed-plan.')
                 continue
 

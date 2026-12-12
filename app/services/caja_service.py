@@ -131,8 +131,8 @@ class CajaService:
             para que el saldo de la Cartera refleje que el cheque ya no está
             en mano. Contablemente, el asiento lo produce el siguiente punto.
         - Genera un Movimiento de INGRESO a la cuenta bancaria elegida,
-            con contrapartida 1.1.6 (Cheques a Cobrar). Este movimiento SÍ
-            genera asiento: Debe Banco / Haber 1.1.6.
+            con contrapartida 1.1.1.3 (Cheques a Cobrar). Este movimiento SÍ
+            genera asiento: Debe Banco / Haber 1.1.1.3.
         """
         from app.services.cuenta_contable_resolver import CuentaContableResolver
         from app.services.contabilidad_service import ContabilidadService
@@ -188,7 +188,7 @@ class CajaService:
                 '_generar_asiento': False,   # <-- no genera asiento
             }, commit=False)
 
-            # --- 2. Ingreso al banco elegido (con asiento contra 1.1.6) ---
+            # --- 2. Ingreso al banco elegido (con asiento contra 1.1.1.3) ---
             mov_ingreso = CajaService.registrar_movimiento({
                 'id_cuenta': banco.id,
                 'id_cuenta_contable': cuenta_contable.id,
@@ -290,11 +290,11 @@ class CajaService:
         - Cheque EMITIDO: se le da al proveedor uno nuevo con la
           obligación intacta en 2.1.6.
         - Cheque RECIBIDO: el tercero nos da uno nuevo. El activo
-          en 1.1.6 sigue igual.
+          en 1.1.1.3 sigue igual.
 
         En AMBOS casos NO se genera asiento: es un cambio de instrumento
         sin modificar la obligación/activo subyacente. El asiento original
-        (Debe Gasto / Haber 2.1.6, o Debe 1.1.6 / Haber Recurso) sigue
+        (Debe Gasto / Haber 2.1.6, o Debe 1.1.1.3 / Haber Recurso) sigue
         vigente.
 
         Retorna (cheque_viejo, cheque_nuevo). No commitea si commit=False.
@@ -392,8 +392,8 @@ class CajaService:
           Estado final: 'pagado_en_efectivo'.
 
         - Cheque RECIBIDO: Movimiento EGRESO de la Cartera (espejo, sin
-          asiento) + Movimiento INGRESO al banco, contra 1.1.6.
-          Asiento: Debe Banco / Haber 1.1.6.
+          asiento) + Movimiento INGRESO al banco, contra 1.1.1.3.
+          Asiento: Debe Banco / Haber 1.1.1.3.
           Estado final: 'cobrado_en_efectivo'.
 
         Retorna (cheque, movimiento_principal). No commitea si commit=False.
@@ -501,7 +501,7 @@ class CajaService:
                 '_generar_asiento': False,
             }, commit=False)
 
-            # --- 2. Ingreso al banco/caja elegido, contra 1.1.6 ---
+            # --- 2. Ingreso al banco/caja elegido, contra 1.1.1.3 ---
             movimiento = CajaService.registrar_movimiento({
                 'id_cuenta': id_cuenta,
                 'id_cuenta_contable': cuenta_contable.id,
