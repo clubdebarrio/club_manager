@@ -297,6 +297,18 @@ def eliminar_cuenta(id):
         flash('No se puede eliminar esta cuenta porque está siendo usada en asientos contables.', 'danger')
         return redirect(url_for('contabilidad.plan_cuentas'))
 
+    # --- AGREGAR ESTA VALIDACIÓN NUEVA ---
+    from app.models import CuentaBancaria
+    cuenta_bancaria = CuentaBancaria.query.filter_by(id_cuenta_contable=cuenta.id).first()
+    if cuenta_bancaria:
+        flash(
+            f'No se puede eliminar esta cuenta porque está asignada a la caja/banco: "{cuenta_bancaria.nombre}". '
+            f'Primero tenés que asignarle otra cuenta contable a esa caja/banco.', 
+            'danger'
+        )
+        return redirect(url_for('contabilidad.plan_cuentas'))
+    # --------------------------------------
+
     datos_cuenta = {
         'codigo': cuenta.codigo,
         'nombre': cuenta.nombre,
