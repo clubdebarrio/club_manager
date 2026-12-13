@@ -108,20 +108,36 @@ def plan_cuentas():
         flash('Primero crea un club.', 'warning')
         return redirect(url_for('main.index'))
 
-    cuentas = PlanCuenta.query.filter_by(
-        id_empresa=empresa.id
-    ).order_by(PlanCuenta.codigo).all()
+    cuentas_raw = PlanCuenta.query.filter_by(id_empresa=empresa.id).all()
+    
+    # Ordenamiento "Natural" (como versiones: 4.2 va antes que 4.10)
+    def sort_key(cuenta):
+        try:
+            return [int(p) for p in cuenta.codigo.split('.')]
+        except ValueError:
+            return [999] # Por si hay alguna letra rara, mandarla al final
+            
+    cuentas = sorted(cuentas_raw, key=sort_key)
+    
     return render_template('contabilidad/plan_cuentas.html', cuentas=cuentas)
 
 
 def _choices_padre(empresa_id, excluir_id=None):
     """Choices para el select de cuenta padre, con indentación jerárquica."""
-    cuentas = (
+    cuentas_raw = (
         PlanCuenta.query
         .filter_by(id_empresa=empresa_id)
-        .order_by(PlanCuenta.codigo)
         .all()
     )
+    
+    def sort_key(c):
+        try:
+            return [int(p) for p in c.codigo.split('.')]
+        except ValueError:
+            return [999]
+            
+    cuentas = sorted(cuentas_raw, key=sort_key)
+    
     choices = [(0, '— Ninguna (cuenta raíz) —')]
     for c in cuentas:
         if excluir_id and c.id == excluir_id:

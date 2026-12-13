@@ -692,15 +692,24 @@ class PlanCuenta(db.Model):
         """
         Cuentas imputables (activas y hoja).
         - tipos: filtra por tipo contable.
-        - solo_manuales: excluye las que se generan automáticamente
-          desde un módulo (cuotas, ventas, alquileres, cheques).
+        - solo_manuales: excluye las que se generan automáticamente.
         """
         q = cls.query.filter_by(id_empresa=empresa_id, activo=True)
         if tipos:
             q = q.filter(cls.tipo.in_(tipos))
         if solo_manuales:
             q = q.filter(cls.es_automatica == False)
-        return [c for c in q.order_by(cls.codigo).all() if c.es_hoja]
+            
+        cuentas = [c for c in q.all() if c.es_hoja]
+        
+        # Ordenamiento natural (4.2 antes que 4.10)
+        def sort_key(c):
+            try:
+                return [int(p) for p in c.codigo.split('.')]
+            except ValueError:
+                return [999]
+                
+        return sorted(cuentas, key=sort_key)
 
     def __repr__(self):
         return f'<PlanCuenta {self.codigo} - {self.nombre}>'
