@@ -39,6 +39,7 @@ class SocioForm(FlaskForm):
     calle = StringField('Calle', validators=[Optional(), Length(max=150)])
     altura = StringField('Altura', validators=[Optional(), Length(max=20)])
     ciudad = StringField('Ciudad', validators=[Optional(), Length(max=100)])
+    observaciones = TextAreaField('Observaciones', validators=[Optional(), Length(max=2000)])
     fecha_nacimiento = DateField('Fecha de Nacimiento', validators=[Optional()])
     id_tipo_socio = SelectField('Tipo de Socio', coerce=int, validators=[DataRequired()])
     id_categoria_socio = SelectField('Categoría', coerce=int, validators=[DataRequired()])

@@ -96,6 +96,13 @@
                         <div class="invalid-feedback">{{ error }}</div>
                     {% endfor %}
                 </div>
+            </div>
+            <div class="col-12 mt-3">
+                {{ form.observaciones.label(class="form-label") }}
+                {{ form.observaciones(class="form-control" + (" is-invalid" if form.observaciones.errors else ""), rows=3, placeholder="Ej: Paga los primeros 15 días del mes, vive en el fondo...") }}
+                {% for error in form.observaciones.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                {% endfor %}
             </div>            
             <div class="col-md-6">
                 {{ form.email.label(class="form-label") }}

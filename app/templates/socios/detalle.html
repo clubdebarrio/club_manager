@@ -10,14 +10,16 @@
     </div>
     <div class="actions">
         {% if not socio.fecha_baja %}
-        <a href="{{ url_for('cuotas.imprimir_socio', socio_id=socio.id) }}" class="btn btn-secondary btn-sm" target="_blank">
-            <i class="fas fa-print"></i> Imprimir Cuotas Pendientes
-        </a>       
-        <a href="{{ url_for('socios.editar', id=socio.id) }}" class="btn btn-secondary btn-sm">
+            <a href="{{ url_for('cuotas.imprimir_socio', socio_id=socio.id) }}" class="btn btn-secondary btn-sm" target="_blank">
+                <i class="fas fa-print"></i> Imprimir Cuotas Pendientes
+            </a>       
+            
+            {# CORRECCIÓN 1: El if debe envolver todo el botón, no solo el texto #}
             {% if usuario_actual and usuario_actual.puede_editar('socios') %}
-            <i class="fas fa-edit"></i> Editar
+            <a href="{{ url_for('socios.editar', id=socio.id) }}" class="btn btn-secondary btn-sm">
+                <i class="fas fa-edit"></i> Editar
+            </a>
             {% endif %}
-        </a>
         {% endif %}
         <a href="{{ url_for('socios.listar') }}" class="btn btn-secondary btn-sm">Volver</a>
     </div>
@@ -68,16 +70,23 @@
                     </dd>
                     <dt>Cobrador</dt>
                     <dd>{{ socio.cobrador.nombre if socio.cobrador else '-' }}</dd>
+                    {% if socio.observaciones %}
+                        <dt>Observaciones</dt>
+                        <dd class="text-primary fw-bold">{{ socio.observaciones }}</dd>
+                    {% endif %}                    
                 </dl>
                 <dl class="detail-list">
                     <dt>Tipo de Socio</dt>
                     <dd>{{ socio.tipo_socio_rel.nombre|capitalize if socio.tipo_socio_rel else '-' }}</dd>
                     <dt>Categoría</dt>
                     <dd>{{ socio.categoria_socio_rel.nombre|capitalize if socio.categoria_socio_rel else '-' }}</dd>
+                    
+                    {# CORRECCIÓN 2: Filtros de fecha para mostrar en hora local #}
                     <dt>Fecha de Alta</dt>
-                    <dd>{{ socio.fecha_alta.strftime('%d/%m/%Y %H:%M') if socio.fecha_alta else '-' }}</dd>
+                    <dd>{{ socio.fecha_alta|localdatetime if socio.fecha_alta else '-' }}</dd>
                     <dt>Fecha de Baja</dt>
-                    <dd>{{ socio.fecha_baja.strftime('%d/%m/%Y %H:%M') if socio.fecha_baja else 'Activo' }}</dd>
+                    <dd>{{ socio.fecha_baja|localdatetime if socio.fecha_baja else 'Activo' }}</dd>
+                    
                     {% if socio.id_familia %}
                         <dt>Familia</dt>
                         <dd>{{ socio.familia.numero_socio }} - {{ socio.familia.apellido }}, {{ socio.familia.nombre }}</dd>
@@ -159,7 +168,8 @@
                         {% for cuota in socio.cuotas|sort(attribute='periodo', reverse=True) %}
                         <tr>
                             <td>{{ cuota.periodo }}</td>
-                            <td class="text-end num">${{ "%.2f"|format(cuota.monto) }}</td>
+                            {# CORRECCIÓN 3: Usar filtro pesos #}
+                            <td class="text-end num">{{ cuota.monto|pesos }}</td>
                             <td>{{ cuota.fecha_vencimiento.strftime('%d/%m/%Y') }}</td>
                             <td>
                                 <span class="badge bg-{{ 'success' if cuota.estado == 'pagada' else 'warning' if cuota.estado == 'pendiente' else 'danger' }}">

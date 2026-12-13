@@ -213,6 +213,7 @@ class Socio(db.Model):
     calle = db.Column(db.String(150))
     altura = db.Column(db.String(20))
     ciudad = db.Column(db.String(100))
+    observaciones = db.Column(db.Text, nullable=True) 
     fecha_alta = db.Column(db.DateTime, default=datetime.utcnow)
     fecha_baja = db.Column(db.DateTime, nullable=True)
     fecha_nacimiento = db.Column(db.Date, nullable=True) 
