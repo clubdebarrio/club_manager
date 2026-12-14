@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Generar Cuotas - {{ socio.apellido }}, {{ socio.nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Generar Cuotas Individuales</h1>
+        <p class="sub">Socio {{ socio.numero_socio }} · {{ socio.apellido }}, {{ socio.nombre }}</p>
+    </div>
+    <div class="actions">
+        <a href="{{ url_for('socios.detalle', id=socio.id) }}" class="btn btn-secondary btn-sm">
+            <i class="fas fa-arrow-left"></i> Volver al socio
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="kv">
+                    <span class="k">Socio</span>
+                    <span class="v">{{ socio.apellido }}, {{ socio.nombre }} ({{ socio.numero_socio }})</span>
+                </div>
+                <div class="kv">
+                    <span class="k">Tipo y Categoría</span>
+                    <span class="v">
+                        {{ socio.tipo_socio_rel.nombre if socio.tipo_socio_rel else '-' }} · 
+                        {{ socio.categoria_socio_rel.nombre if socio.categoria_socio_rel else '-' }}
+                    </span>
+                </div>
+                <div class="kv mb-0">
+                    <span class="k">Cuotas ya generadas</span>
+                    <span class="v">{{ socio.cuotas|length }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <h2 class="section-title"><i class="fas fa-calendar-plus"></i> Período a generar</h2>
+            <p class="section-sub">
+                Elegí desde qué mes hasta qué mes querés generarle la cuota. 
+                Los meses que ya tengan cuota generada se omitirán automáticamente.
+            </p>
+
+            <form method="POST">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="periodo_desde" class="form-label">Desde (Mes/Año)</label>
+                        <input type="month" class="form-control" id="periodo_desde" name="periodo_desde" 
+                               value="{{ periodo_desde }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="periodo_hasta" class="form-label">Hasta (Mes/Año)</label>
+                        <input type="month" class="form-control" id="periodo_hasta" name="periodo_hasta" 
+                               value="{{ periodo_hasta }}" required>
+                    </div>
+                </div>
+
+                <div class="alert alert-info mt-3 mb-0 small">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Nota:</strong> El monto de cada cuota se calcula según la configuración vigente 
+                    para cada mes y los adicionales asignados al socio/familia.
+                </div>
+
+                <div class="form-actions mt-3">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus-circle"></i> Generar Cuotas
+                    </button>
+                    <a href="{{ url_for('socios.detalle', id=socio.id) }}" class="btn btn-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

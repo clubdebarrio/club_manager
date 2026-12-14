@@ -298,3 +298,132 @@ class CuotaService:
             ContabilidadService.generar_asiento(movimiento)
 
         return True
+
+    @staticmethod
+    def generar_cuotas_para_socio(socio_id, periodo_desde, periodo_hasta, id_empresa=None):
+        """
+        Genera cuotas sociales individuales para un socio en un rango de períodos (YYYY-MM).
+        - Omite los períodos que ya tienen cuota generada.
+        - Calcula el monto según la configuración vigente en cada mes.
+        - Valida que el socio esté activo en cada período.
+        """
+        from datetime import date
+        import calendar
+        from sqlalchemy import or_
+        from app.models import ConfiguracionCuota
+
+        socio = Socio.query.get(socio_id)
+        if not socio:
+            raise ValueError('Socio no encontrado.')
+
+        if id_empresa and socio.id_empresa != id_empresa:
+            raise ValueError('El socio no pertenece a la empresa actual.')
+
+        # Validar que no sea integrante de familia
+        if socio.id_familia is not None:
+            principal = Socio.query.get(socio.id_familia)
+            nombre_principal = (
+                f"{principal.numero_socio} - {principal.apellido}, {principal.nombre}"
+                if principal else "el socio principal"
+            )
+            raise ValueError(
+                f'Este socio es integrante de una familia. La cuota social se genera en '
+                f'{nombre_principal} y ya incluye a los familiares.'
+            )
+
+        # Parsear períodos YYYY-MM
+        def parse_periodo(p):
+            try:
+                ano_s, mes_s = str(p).strip().split('-')
+                ano_i, mes_i = int(ano_s), int(mes_s)
+                if not (1 <= mes_i <= 12):
+                    raise ValueError
+                return ano_i, mes_i
+            except Exception:
+                raise ValueError(f'Período inválido: "{p}". Usá formato YYYY-MM (ej: 2027-01).')
+
+        ano_d, mes_d = parse_periodo(periodo_desde)
+        ano_h, mes_h = parse_periodo(periodo_hasta)
+
+        if (ano_d, mes_d) > (ano_h, mes_h):
+            raise ValueError('El período "Desde" no puede ser posterior al período "Hasta".')
+
+        # Límite de seguridad: hasta 36 meses de una vez
+        meses_totales = (ano_h - ano_d) * 12 + (mes_h - mes_d) + 1
+        if meses_totales > 36:
+            raise ValueError('No se pueden generar más de 36 cuotas en una sola operación.')
+
+        # Períodos que ya existen para este socio
+        existentes = {
+            c.periodo for c in CuotaSocial.query.filter_by(id_socio=socio.id).all()
+        }
+
+        creadas = 0
+        omitidas = 0
+        errores = []
+
+        ano, mes = ano_d, mes_d
+        while (ano, mes) <= (ano_h, mes_h):
+            periodo = f"{ano}-{mes:02d}"
+
+            if periodo in existentes:
+                omitidas += 1
+            else:
+                fecha_inicio_mes = date(ano, mes, 1)
+                ultimo_dia = calendar.monthrange(ano, mes)[1]
+                fecha_fin_mes = date(ano, mes, ultimo_dia)
+                fecha_vencimiento = date(ano, mes, 10)
+
+                # Validar alta/baja del socio en ese mes
+                if socio.fecha_alta and socio.fecha_alta.date() > fecha_fin_mes:
+                    errores.append(f'{periodo}: El socio aún no estaba dado de alta.')
+                elif socio.fecha_baja and socio.fecha_baja.date() < fecha_inicio_mes:
+                    errores.append(f'{periodo}: El socio ya estaba dado de baja.')
+                else:
+                    # Buscar configuración vigente para ESE mes
+                    config = ConfiguracionCuota.query.filter(
+                        ConfiguracionCuota.id_empresa == socio.id_empresa,
+                        ConfiguracionCuota.id_tipo_socio == socio.id_tipo_socio,
+                        ConfiguracionCuota.id_categoria_socio == socio.id_categoria_socio,
+                        ConfiguracionCuota.fecha_desde <= fecha_fin_mes,
+                        or_(
+                            ConfiguracionCuota.fecha_hasta.is_(None),
+                            ConfiguracionCuota.fecha_hasta >= fecha_inicio_mes
+                        )
+                    ).order_by(ConfiguracionCuota.fecha_desde.desc()).first()
+
+                    if not config:
+                        errores.append(f'{periodo}: No hay configuración de monto vigente.')
+                    else:
+                        monto_base = config.monto
+                        monto_adicional, detalle_adic = CuotaService.calcular_adicionales(
+                            socio, fecha_inicio_mes, fecha_fin_mes
+                        )
+                        monto_final = monto_base + monto_adicional
+                        detalle_texto = ", ".join(detalle_adic) if detalle_adic else None
+
+                        cuota = CuotaSocial(
+                            id_socio=socio.id,
+                            periodo=periodo,
+                            monto=monto_final,
+                            detalle_adicionales=detalle_texto,
+                            fecha_vencimiento=fecha_vencimiento,
+                            estado='pendiente'
+                        )
+                        db.session.add(cuota)
+                        creadas += 1
+
+            if mes == 12:
+                mes = 1
+                ano += 1
+            else:
+                mes += 1
+
+        if creadas > 0:
+            db.session.commit()
+
+        return {
+            'cantidad': creadas,
+            'omitidas': omitidas,
+            'errores': errores
+        }

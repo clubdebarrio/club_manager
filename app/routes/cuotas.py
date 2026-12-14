@@ -116,6 +116,71 @@ def generar():
 
     return render_template('cuotas/generar.html')
 
+@cuotas_bp.route('/generar-socio/<int:socio_id>', methods=['GET', 'POST'])
+@requiere_editar('cuotas')
+def generar_socio(socio_id):
+    empresa = current_empresa()
+    if not empresa:
+        flash('Primero crea un club.', 'warning')
+        return redirect(url_for('main.index'))
+
+    socio = Socio.query.get_or_404(socio_id)
+    if socio.id_empresa != empresa.id:
+        flash('Socio no encontrado.', 'danger')
+        return redirect(url_for('socios.listar'))
+
+    hoy_local = utc_to_local(datetime.utcnow()).date()
+    periodo_actual = f"{hoy_local.year}-{hoy_local.month:02d}"
+
+    periodo_desde = periodo_actual
+    periodo_hasta = periodo_actual
+
+    if request.method == 'POST':
+        periodo_desde = (request.form.get('periodo_desde') or '').strip()
+        periodo_hasta = (request.form.get('periodo_hasta') or '').strip()
+
+        try:
+            resultado = CuotaService.generar_cuotas_para_socio(
+                socio_id=socio.id,
+                periodo_desde=periodo_desde,
+                periodo_hasta=periodo_hasta,
+                id_empresa=empresa.id
+            )
+
+            auditar(
+                'generar', 'CuotaSocial', socio.id,
+                nota=(
+                    f'Generación individual socio {socio.numero_socio} - '
+                    f'{socio.apellido}, {socio.nombre} ({periodo_desde} a {periodo_hasta}): '
+                    f'{resultado["cantidad"]} creadas, {resultado["omitidas"]} omitidas, '
+                    f'{len(resultado["errores"])} errores'
+                )
+            )
+            db.session.commit()
+
+            if resultado['cantidad'] > 0:
+                flash(f'Se generaron {resultado["cantidad"]} cuota(s) correctamente.', 'success')
+            if resultado['omitidas'] > 0:
+                flash(f'Se omitieron {resultado["omitidas"]} período(s) porque ya existían.', 'info')
+            for err in resultado['errores']:
+                flash(f'⚠️ {err}', 'warning')
+
+            return redirect(url_for('socios.detalle', id=socio.id))
+
+        except ValueError as e:
+            db.session.rollback()
+            flash(str(e), 'danger')
+        except Exception as e:
+            db.session.rollback()
+            current_app.logger.exception('Error generando cuotas individuales')
+            flash(f'Error al generar cuotas: {str(e)}', 'danger')
+
+    return render_template(
+        'cuotas/generar_socio.html',
+        socio=socio,
+        periodo_desde=periodo_desde,
+        periodo_hasta=periodo_hasta
+    )
 
 @cuotas_bp.route('/pagar/<int:id>', methods=['GET', 'POST'])
 @requiere_editar('cuotas')
