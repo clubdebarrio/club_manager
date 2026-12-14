@@ -8,6 +8,40 @@
 <link href="{{ url_for('static', filename='css/caja.css') }}" rel="stylesheet">
 {% endblock %}
 
+{% block extra_js %}
+{{ super() }}
+<!-- Librería para arrastrar y soltar -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const contenedor = document.getElementById('contenedor-cuentas');
+    
+    if (contenedor) {
+        new Sortable(contenedor, {
+            animation: 150,
+            ghostClass: 'bg-light', // Efecto visual mientras arrastra
+            onEnd: function (evt) {
+                // Cuando suelta la tarjeta, obtenemos el nuevo orden de IDs
+                const tarjetas = contenedor.querySelectorAll('.cuenta-card-wrapper');
+                const ids = Array.from(tarjetas).map(card => card.getAttribute('data-id'));
+                
+                // Lo enviamos al backend para que lo guarde en la base de datos
+                fetch('{{ url_for("caja.reordenar_cuentas") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ ids: ids })
+                }).then(response => {
+                    if(!response.ok) console.error('Error guardando el orden');
+                });
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
+
 {% block content %}
 <div class="caja">
 <div class="caja-head">
@@ -62,13 +96,18 @@
 
     <!-- Cuentas -->
     <div class="{% if usuario_actual and usuario_actual.puede_editar('caja') %}col-lg-9{% else %}col-12{% endif %}">
-        <div class="row g-3">
+        
+        <!-- CONTENEDOR PARA EL DRAG & DROP -->
+        <div class="row g-3" id="contenedor-cuentas">
             {% if cuentas %}
                 {% for cuenta in cuentas %}
                 {% set saldo = cuenta.saldo_actual %}
-                <div class="col-md-6 col-xl-4">
-                    <div class="card h-100 cuenta-card">
+                
+                <!-- TARJETA ENVOLVENTE (con data-id y clase cuenta-card-wrapper) -->
+                <div class="col-md-6 col-xl-4 cuenta-card-wrapper" data-id="{{ cuenta.id }}">
+                    <div class="card h-100 cuenta-card" style="cursor: grab;" title="Mantené clic y arrastrá para reordenar">
                         <div class="rule {% if cuenta.tipo == 'efectivo' %}rule-efectivo{% elif cuenta.tipo == 'cartera' %}rule-cartera{% else %}rule-banco{% endif %}"></div>
+                        
                         <div class="card-body">
                             <div class="cuenta-top">
                                 <p class="cuenta-nombre">
@@ -95,6 +134,7 @@
                             <p class="cuenta-saldo num {{ color }}">{{ saldo|pesos }}</p>
                             <p class="cuenta-saldo-sub">Saldo actual</p>
                         </div>
+                        
                         <div class="card-footer bg-transparent d-flex justify-content-between gap-2">
                             <a href="{{ url_for('caja.detalle_cuenta', id=cuenta.id) }}" class="btn btn-outline-primary btn-sm">
                                 <i class="fas fa-eye"></i> Movimientos

@@ -43,17 +43,16 @@ def index():
         return redirect(url_for('main.index'))
 
     # Traemos todas las cuentas activas
+    # Traemos todas las cuentas activas
     cuentas_raw = CuentaBancaria.query.filter_by(
         id_empresa=empresa.id, activo=True
     ).all()
 
-    # Definimos el orden de prioridad por liquidez
+    # Ordenamiento: Primero por el orden manual (orden), luego por liquidez, luego por nombre
     prioridad = {'efectivo': 1, 'banco': 2, 'cartera': 3}
-    
-    # Ordenamos: primero por prioridad de tipo, luego por nombre alfabéticamente
     cuentas = sorted(
         cuentas_raw, 
-        key=lambda c: (prioridad.get(c.tipo, 4), c.nombre.lower())
+        key=lambda c: (c.orden or 0, prioridad.get(c.tipo, 4), c.nombre.lower())
     )
 
     return render_template('caja/index.html', cuentas=cuentas)
@@ -1163,3 +1162,21 @@ def imprimir_recibo(id):
         as_attachment=False, # Se abre en el navegador para imprimir directo
         mimetype='application/pdf'
     )
+
+@caja_bp.route('/cuentas/reordenar', methods=['POST'])
+@requiere_editar('caja')
+def reordenar_cuentas():
+    empresa = current_empresa()
+    if not empresa:
+        return jsonify({'error': 'No hay empresa'}), 400
+        
+    data = request.get_json()
+    ids_nuevos = data.get('ids', [])
+    
+    for index, cuenta_id in enumerate(ids_nuevos):
+        cuenta = CuentaBancaria.query.get(cuenta_id)
+        if cuenta and cuenta.id_empresa == empresa.id:
+            cuenta.orden = index
+            
+    db.session.commit()
+    return jsonify({'status': 'ok'})

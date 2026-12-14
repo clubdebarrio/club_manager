@@ -419,6 +419,7 @@ class CuentaBancaria(db.Model):
     activo = db.Column(db.Boolean, default=True)
     id_empresa = db.Column(db.Integer, db.ForeignKey('empresa.id'), nullable=False)
     id_cuenta_contable = db.Column(db.Integer, db.ForeignKey('plan_cuentas.id'), nullable=True)
+    orden = db.Column(db.Integer, default=0, nullable=False)
 
     empresa = db.relationship('Empresa', backref='cuentas')
     movimientos = db.relationship('Movimiento', backref='cuenta', lazy=True)
