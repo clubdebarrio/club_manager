@@ -89,11 +89,49 @@ class SocioForm(FlaskForm):
     def validate(self, extra_validators=None):
         if not super().validate(extra_validators):
             return False
+
+        from app.models import TipoSocio
+        tipo_seleccionado = TipoSocio.query.get(self.id_tipo_socio.data)
+        es_individual = (
+            tipo_seleccionado and 
+            tipo_seleccionado.nombre.strip().lower() == 'individual'
+        )
+
+        # Caso 1: Es integrante de una familia (tiene id_familia seleccionado)
         if self.id_familia.data and self.id_familia.data != 0:
             socio_principal = Socio.query.get(self.id_familia.data)
             if socio_principal:
-                self.id_tipo_socio.data = socio_principal.id_tipo_socio
+                tipo_principal = socio_principal.tipo_socio_rel
+                if tipo_principal and tipo_principal.nombre.strip().lower() == 'individual':
+                    familiar = next(
+                        (t for t in TipoSocio.query.filter_by(
+                            id_empresa=socio_principal.id_empresa
+                        ).all() if t.nombre.strip().lower() == 'familiar'),
+                        None
+                    )
+                    if familiar:
+                        socio_principal.id_tipo_socio = familiar.id
+                        self.id_tipo_socio.data = familiar.id
+                    else:
+                        self.id_tipo_socio.errors.append(
+                            'El socio principal es Individual y no existe el tipo "Familiar" en el club.'
+                        )
+                        return False
+                else:
+                    self.id_tipo_socio.data = socio_principal.id_tipo_socio
                 self.id_categoria_socio.data = socio_principal.id_categoria_socio
+
+        # Caso 2: Editando un socio principal que YA tiene familiares cargados
+        socio_id = getattr(self, '_socio_id', None)
+        if socio_id and es_individual:
+            tiene_familiares = Socio.query.filter_by(id_familia=socio_id).count() > 0
+            if tiene_familiares:
+                self.id_tipo_socio.errors.append(
+                    'Este socio tiene miembros de familia asignados. '
+                    'No puede ser de tipo "Individual"; debe ser "Familiar".'
+                )
+                return False
+
         return True
 
 class ConfiguracionCuotaForm(FlaskForm):

@@ -80,7 +80,6 @@ def crear():
         for c in CategoriaSocio.query.filter_by(activo=True, id_empresa=empresa.id).all()
     ]
     
-    # NUEVO: Cargar opciones de adicionales
     form.adicionales.choices = [
         (a.id, f"{a.nombre} ({formato_pesos(a.monto)})") 
         for a in Adicional.query.filter_by(id_empresa=empresa.id, activo=True).order_by(Adicional.nombre).all()
@@ -102,8 +101,6 @@ def crear():
 
     # Buscamos el rol Cobrador
     rol_cobrador = Rol.query.filter_by(nombre='Cobrador', id_empresa=empresa.id).first()
-    
-    # Cargamos los usuarios que tienen ese rol
     cobradores = []
     if rol_cobrador:
         cobradores = Usuario.query.filter_by(id_rol=rol_cobrador.id, id_empresa=empresa.id, activo=True).all()
@@ -113,6 +110,23 @@ def crear():
     ]
     
     if form.validate_on_submit():
+        if form.id_cobrador.data and form.id_cobrador.data != 0:
+            if form.enviar_cuota_whatsapp.data:
+                flash('Advertencia: Asignaste un cobrador pero también activaste el envío por WhatsApp. Se recomienda elegir solo uno para evitar cobros duplicados.', 'warning')
+
+        # Si se lo asigna como familiar de un socio principal, verificamos que el principal sea "Familiar"
+        if form.id_familia.data and form.id_familia.data != 0:
+            principal = Socio.query.get(form.id_familia.data)
+            if (principal and principal.tipo_socio_rel and
+                    principal.tipo_socio_rel.nombre.strip().lower() == 'individual'):
+                familiar = next(
+                    (t for t in TipoSocio.query.filter_by(id_empresa=empresa.id).all()
+                     if t.nombre.strip().lower() == 'familiar'),
+                    None
+                )
+                if familiar:
+                    principal.id_tipo_socio = familiar.id
+
         nuevo_socio = Socio(
             nombre=form.nombre.data.strip().title(),
             apellido=form.apellido.data.strip().title(),
@@ -136,10 +150,6 @@ def crear():
             id_cobrador=form.id_cobrador.data if form.id_cobrador.data and form.id_cobrador.data != 0 else None,
             fecha_nacimiento=form.fecha_nacimiento.data,
         )
-        if form.id_cobrador.data and form.id_cobrador.data != 0:
-            if form.enviar_cuota_whatsapp.data:
-                flash('Advertencia: Asignaste un cobrador pero también activaste el envío por WhatsApp. Se recomienda elegir solo uno para evitar cobros duplicados.', 'warning')
-    
         db.session.add(nuevo_socio)
         db.session.flush() 
 
@@ -162,7 +172,6 @@ def crear():
             flash(f'Error al guardar: {str(e)}', 'danger')
 
     return render_template('socios/crear.html', form=form, empresa=empresa)
-
 
 @socios_bp.route('/editar/<int:id>', methods=['GET', 'POST'])
 @requiere_editar('socios')
@@ -188,7 +197,6 @@ def editar(id):
         for c in CategoriaSocio.query.filter_by(activo=True, id_empresa=empresa.id).all()
     ]
     
-    # NUEVO: Cargar opciones de adicionales
     form.adicionales.choices = [
         (a.id, f"{a.nombre} ({formato_pesos(a.monto)})") 
         for a in Adicional.query.filter_by(id_empresa=empresa.id, activo=True).order_by(Adicional.nombre).all()
@@ -217,8 +225,6 @@ def editar(id):
 
     # Buscamos el rol Cobrador
     rol_cobrador = Rol.query.filter_by(nombre='Cobrador', id_empresa=empresa.id).first()
-    
-    # Cargamos los usuarios que tienen ese rol
     cobradores = []
     if rol_cobrador:
         cobradores = Usuario.query.filter_by(id_rol=rol_cobrador.id, id_empresa=empresa.id, activo=True).all()
@@ -268,16 +274,27 @@ def editar(id):
         socio.id_cobrador = form.id_cobrador.data if form.id_cobrador.data and form.id_cobrador.data != 0 else None 
         socio.fecha_nacimiento = form.fecha_nacimiento.data
 
-        # NUEVO: Actualizar Adicionales (Opción de baja con fecha)
+        # Si se asigna a una familia, verificar que el principal sea Familiar
+        if socio.id_familia:
+            principal = Socio.query.get(socio.id_familia)
+            if (principal and principal.tipo_socio_rel and
+                    principal.tipo_socio_rel.nombre.strip().lower() == 'individual'):
+                familiar = next(
+                    (t for t in TipoSocio.query.filter_by(id_empresa=empresa.id).all()
+                     if t.nombre.strip().lower() == 'familiar'),
+                    None
+                )
+                if familiar:
+                    principal.id_tipo_socio = familiar.id
+
+        # Actualizar Adicionales (Opción de baja con fecha)
         seleccionados = set(form.adicionales.data or [])
         
-        # 1. Dar de baja los que ya no están tildados
         for sa in socio.adicionales_asignados:
             if sa.activo and sa.id_adicional not in seleccionados:
                 sa.activo = False
                 sa.fecha_baja = datetime.utcnow()
                 
-        # 2. Agregar los nuevos o reactivar los que habían sido dados de baja
         actuales_activos = {sa.id_adicional for sa in socio.adicionales_asignados if sa.activo}
         for id_ad in seleccionados:
             if id_ad not in actuales_activos:
@@ -304,7 +321,6 @@ def editar(id):
             flash(f'Error al actualizar: {str(e)}', 'danger')
 
     return render_template('socios/editar.html', form=form, socio=socio)
-
 
 @socios_bp.route('/api/socios/<int:id>/datos')
 @requiere_ver('socios')
