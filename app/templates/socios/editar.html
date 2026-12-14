@@ -342,6 +342,27 @@
 {{ super() }}
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
 <script>
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof jQuery !== 'undefined') {
+        // Inicializar Select2 en el campo "Socio Principal"
+        jQuery('#id_familia_select').select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            placeholder: 'Buscar socio...',
+            language: 'es'
+        });
+
+        // Forzar foco en el campo de búsqueda al abrir
+        jQuery(document).on('select2:open', function () {
+            let allFound = document.querySelectorAll('.select2-container--open .select2-search__field');
+            if (allFound.length > 0) {
+                allFound[allFound.length - 1].focus();
+            }
+        });
+    }
+});
+
+
 // ============================================================
 // Foto del socio — con recorte
 // ============================================================
@@ -548,7 +569,7 @@
 // Familia (código existente)
 // ============================================================
 document.addEventListener('DOMContentLoaded', function() {
-    const familiaSelect = document.getElementById('id_familia');
+    const familiaSelect = document.getElementById('id_familia_select');
     const tipoSelect = document.getElementById('id_tipo_socio');
     const categoriaSelect = document.getElementById('id_categoria_socio');
     const familiaInfo = document.getElementById('familia-info');

@@ -210,47 +210,56 @@
         </div>
     </div>
 </form>
-{% endblock %}
 
 {% block extra_js %}
 {{ super() }}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const familiaSelect = document.getElementById('id_familia');
+    if (typeof jQuery !== 'undefined') {
+        jQuery('#id_familia_select').select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            placeholder: 'Buscar socio...',
+            language: 'es'
+        });
+
+        jQuery(document).on('select2:open', function () {
+            let allFound = document.querySelectorAll('.select2-container--open .select2-search__field');
+            if (allFound.length > 0) {
+                allFound[allFound.length - 1].focus();
+            }
+        });
+    }
+
+    const familiaSelect = document.getElementById('id_familia_select');
     const tipoSelect = document.getElementById('id_tipo_socio');
     const categoriaSelect = document.getElementById('id_categoria_socio');
     const familiaInfo = document.getElementById('familia-info');
+
+    if (!familiaSelect) return;
 
     function actualizarCamposPorFamilia() {
         const familiaId = familiaSelect.value;
         if (familiaId && familiaId !== '0') {
             fetch(`/api/socios/${familiaId}/datos`)
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Error al obtener los datos de la familia.');
-                    }
+                    if (!response.ok) throw new Error('Error');
                     return response.json();
                 })
                 .then(data => {
-                    // Asignar los valores
                     tipoSelect.value = data.id_tipo_socio;
                     categoriaSelect.value = data.id_categoria_socio;
-                    // Bloquear los campos visualmente
                     tipoSelect.disabled = true;
                     categoriaSelect.disabled = true;
                     tipoSelect.style.backgroundColor = '#e9ecef';
                     categoriaSelect.style.backgroundColor = '#e9ecef';
-                    // Cambiar mensaje de ayuda
                     familiaInfo.textContent = 'Tipo y categoría heredados de la familia seleccionada.';
                 })
-                .catch(error => {
-                    console.error('Error:', error);
-                    // Mostrar un mensaje de error al usuario
-                    familiaInfo.textContent = 'Error al cargar los datos de la familia. Intente nuevamente.';
+                .catch(() => {
+                    familiaInfo.textContent = 'Error al cargar los datos de la familia.';
                     familiaInfo.style.color = 'red';
                 });
         } else {
-            // Si no hay familia, habilitar campos
             tipoSelect.disabled = false;
             categoriaSelect.disabled = false;
             tipoSelect.style.backgroundColor = '';
@@ -261,8 +270,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     familiaSelect.addEventListener('change', actualizarCamposPorFamilia);
-    // Ejecutar al cargar (por si el formulario se carga con una familia preseleccionada)
     actualizarCamposPorFamilia();
 });
-{% endblock %}
 </script>
+{% endblock %}
+
+{% endblock %}
