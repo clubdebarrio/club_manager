@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Transferir Presidencia{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Transferir Presidencia</h1>
+    <p class="sub">El nuevo presidente tendrá todos los permisos del club.</p>
+  </div>
+  <div class="actions">
+    <a href="{{ url_for('usuarios.listar') }}" class="btn btn-secondary btn-sm">Volver</a>
+  </div>
+</div>
+
+<div class="alert alert-warning">
+  <strong>Atención:</strong> Esta acción cambia quién es el super administrador del club.
+  No modifica socios, cuotas, caja ni contabilidad.
+</div>
+
+<form method="POST">
+  <div class="form-card">
+    <h2 class="section-title">Nuevo Presidente</h2>
+    <div class="mb-3">
+      <label class="form-label">Usuario *</label>
+      <select name="nuevo_usuario_id" class="form-select" required>
+        <option value="">— Elegir —</option>
+        {% for u in usuarios if u.id != actual.id %}
+          <option value="{{ u.id }}">{{ u.nombre }} ({{ u.username }})</option>
+        {% endfor %}
+      </select>
+      <small class="form-text text-muted">Debe ser un usuario activo del mismo club.</small>
+    </div>
+
+    <h2 class="section-title mt-4">Presidente Saliente</h2>
+    <p class="section-sub">Elegí qué hacer con el usuario que deja la presidencia.</p>
+
+    <div class="mb-3">
+      <label class="form-label">Rol para el saliente</label>
+      <select name="rol_saliente_id" class="form-select">
+        <option value="">— Sin rol / Desactivar —</option>
+        {% for r in roles %}
+          <option value="{{ r.id }}">{{ r.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-check mb-3">
+      <input type="checkbox" name="desactivar_saliente" value="1" class="form-check-input" id="desactivar_saliente">
+      <label class="form-check-label" for="desactivar_saliente">
+        Desactivar el usuario saliente (no podrá iniciar sesión)
+      </label>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-danger"
+              onclick="return confirm('¿Confirmás la transferencia de presidencia?')">
+        Transferir Presidencia
+      </button>
+      <a href="{{ url_for('usuarios.listar') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </div>
+</form>
+{% endblock %}

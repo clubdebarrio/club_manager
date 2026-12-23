@@ -493,6 +493,12 @@ def register_cli(app):
 
         actualizados = 0
         for emp in Empresa.query.all():
+            ya_tiene = Usuario.query.filter_by(
+                id_empresa=emp.id, es_super_admin=True
+            ).first()
+            if ya_tiene:
+                click.echo(f'Empresa #{emp.id}: ya tiene super admin ({ya_tiene.username}).')
+                continue            
             primer_usuario = (
                 Usuario.query
                 .filter_by(id_empresa=emp.id)

@@ -162,7 +162,7 @@
                             {% if cuota.estado == 'pendiente' %}
                                 {% if usuario_actual and usuario_actual.puede_editar('cuotas') %}
                                 <a href="{{ url_for('cuotas.pagar', id=cuota.id) }}" class="btn btn-primary">
-                                    <i class="fas fa-check"></i> Pagar
+                                    <i class="fas fa-check"></i> Cobrar
                                 </a>
                                 {% endif %}
                             {% endif %}

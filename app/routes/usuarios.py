@@ -185,3 +185,88 @@ def eliminar(id):
     db.session.commit()
     flash('Usuario eliminado.', 'success')
     return redirect(url_for('usuarios.listar'))
+
+@usuarios_bp.route('/transferir-presidencia', methods=['GET', 'POST'])
+@requiere_super_admin
+def transferir_presidencia():
+    empresa = current_empresa()
+    actual = cargar_usuario_actual()
+
+    usuarios = (
+        Usuario.query
+        .filter_by(id_empresa=empresa.id, activo=True)
+        .order_by(Usuario.nombre)
+        .all()
+    )
+    roles = (
+        Rol.query
+        .filter_by(id_empresa=empresa.id, activo=True)
+        .order_by(Rol.nombre)
+        .all()
+    )
+
+    if request.method == 'POST':
+        nuevo_id = request.form.get('nuevo_usuario_id', type=int)
+        rol_saliente_id = request.form.get('rol_saliente_id', type=int) or None
+        desactivar_saliente = request.form.get('desactivar_saliente') == '1'
+
+        nuevo = Usuario.query.get_or_404(nuevo_id)
+
+        # Validaciones
+        if nuevo.id_empresa != empresa.id:
+            flash('El usuario no pertenece a este club.', 'danger')
+            return redirect(url_for('usuarios.transferir_presidencia'))
+
+        if not nuevo.activo:
+            flash('El nuevo presidente debe estar activo.', 'danger')
+            return redirect(url_for('usuarios.transferir_presidencia'))
+
+        if nuevo.id == actual.id:
+            flash('No podés transferirte la presidencia a vos mismo.', 'warning')
+            return redirect(url_for('usuarios.transferir_presidencia'))
+
+        if not desactivar_saliente and not rol_saliente_id:
+            flash(
+                'Elegí un rol para el presidente saliente o marcá '
+                '"Desactivar usuario" para que no quede sin acceso.',
+                'danger'
+            )
+            return redirect(url_for('usuarios.transferir_presidencia'))
+
+        # Transferencia
+        anterior_super = actual.es_super_admin
+        actual.es_super_admin = False
+        if desactivar_saliente:
+            actual.activo = False
+        else:
+            actual.id_rol = rol_saliente_id
+
+        nuevo.es_super_admin = True
+        # Opcional: el nuevo presidente no necesita rol, pero no se lo borramos
+        # nuevo.id_rol = None
+
+        auditar(
+            'transferir_presidencia', 'Usuario', nuevo.id,
+            antes={'super_admin_anterior': actual.id, 'anterior_super': anterior_super},
+            despues={'super_admin_nuevo': nuevo.id, 'rol_saliente': actual.id_rol, 'saliente_activo': actual.activo},
+            nota=(
+                f'Presidencia transferida de {actual.username} '
+                f'a {nuevo.username}'
+            ),
+        )
+        db.session.commit()
+
+        flash(
+            f'Presidencia transferida a {nuevo.nombre}. '
+            f'El nuevo presidente debe volver a iniciar sesión.',
+            'success'
+        )
+        # Si el actual perdió super admin, su sesión sigue viva pero ya no tendrá permisos de super admin
+        return redirect(url_for('usuarios.listar'))
+
+    return render_template(
+        'usuarios/transferir_presidencia.html',
+        usuarios=usuarios,
+        roles=roles,
+        actual=actual,
+    )
